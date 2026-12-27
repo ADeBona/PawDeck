@@ -1,7 +1,5 @@
-// TIMO Deck. SCS Telemetry SDK 1.17, Windows x64.
-// I bit 0..2 indicano posizione, anabbaglianti e abbaglianti.
-// I bit 3..7 indicano motore, tergi, freno, girofaro e quattro frecce.
-// I bit 8..15 indicano se il canale corrispondente ha ricevuto un valore.
+// PawDeck. SCS Telemetry SDK 1.17, Windows x64.
+// Bits 0 to 7 hold switch values. Bits 8 to 15 mark valid samples.
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include "scssdk_telemetry.h"
@@ -52,7 +50,7 @@ extern "C" __declspec(dllexport) SCSAPI_RESULT scs_telemetry_init(
     auto api = static_cast<const scs_telemetry_init_params_v100_t *>(params);
     if (!api->register_for_channel) return SCS_RESULT_invalid_parameter;
     scs_telemetry_shutdown();
-    char name[] = "Local\\TimoDeck.Lights.v1.00000000";
+    char name[] = "Local\\PawDeck.Lights.v1.00000000";
     DWORD pid = GetCurrentProcessId();
     for (unsigned i=0; i<8; ++i, pid>>=4)
         name[sizeof(name)-2-i] = "0123456789abcdef"[pid & 15];
@@ -76,6 +74,6 @@ extern "C" __declspec(dllexport) SCSAPI_RESULT scs_telemetry_init(
             return result;
         }
     }
-    if (api->common.log) api->common.log(SCS_LOG_TYPE_message, "TIMO Deck - truck controls ready");
+    if (api->common.log) api->common.log(SCS_LOG_TYPE_message, "PawDeck - truck controls ready");
     return SCS_RESULT_ok;
 }

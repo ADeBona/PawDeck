@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Collega il pannello</title>
+<title>Pair with PawDeck</title>
 <style>
   * { box-sizing: border-box; margin: 0; }
   body { min-height: 100vh; display: grid; place-items: center; padding: 24px;
@@ -22,11 +22,11 @@
 </head>
 <body>
 <form id="f">
-  <h1>Collega il pannello</h1>
-  <p>Si fa una volta sola su questo tablet.</p>
-  <label for="pin">PIN di 6 cifre</label>
+  <h1>Pair with PawDeck</h1>
+  <p>Enter the code from Show-PIN.bat on your PC.</p>
+  <label for="pin">Six-digit PIN</label>
   <input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" autofocus>
-  <button type="submit">Collega</button>
+  <button type="submit">Pair</button>
   <p id="msg" role="alert"></p>
 </form>
 <script>
@@ -41,7 +41,7 @@ document.getElementById('f').addEventListener('submit', function (e) {
   }).then(function (r) {
     if (r.ok) { location.reload(); return; }
     return r.json().then(function (d) { msg.textContent = d.error; });
-  }).catch(function () { msg.textContent = 'Il PC non risponde. Controlla il Wi-Fi.'; });
+  }).catch(function () { msg.textContent = 'The PC is not responding. Check your Wi-Fi connection.'; });
 });
 </script>
 </body>

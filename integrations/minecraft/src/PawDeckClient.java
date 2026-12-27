@@ -1,4 +1,4 @@
-package deck.timo;
+package deck.pawdeck;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
@@ -9,19 +9,19 @@ import java.nio.file.StandardCopyOption;
 import java.io.IOException;
 
 /** Read-only Litematica indicators. No sockets, commands, account or world data. */
-public final class TimoClient implements ClientModInitializer {
+public final class PawDeckClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         FabricLoader loader = FabricLoader.getInstance();
         if (!loader.isModLoaded("litematica") || !loader.isModLoaded("malilib")) return;
         Path config = loader.getGameDir().resolve("config");
-        Thread t = new Thread(() -> watch(config), "TIMO Deck indicators");
+        Thread t = new Thread(() -> watch(config), "PawDeck indicators");
         t.setDaemon(true);
         t.start();
     }
 
     static void watch(Path dir) {
         long pid = ProcessHandle.current().pid();
-        Path target = dir.resolve("timodeck-" + pid + ".json");
+        Path target = dir.resolve("pawdeck-" + pid + ".json");
         try {
             Thread.sleep(3500);
             Class<?> type = Class.forName("fi.dy.masa.litematica.config.Configs$Generic");
@@ -38,7 +38,7 @@ public final class TimoClient implements ClientModInitializer {
                 boolean p = (boolean)value.invoke(pick);
                 String state = "{\"easy\":" + e + ",\"pick\":" + p + "}";
                 if (!state.equals(last)) {
-                    Path temp = Files.createTempFile(dir,"timo-", ".tmp");
+                    Path temp = Files.createTempFile(dir,"pawdeck-", ".tmp");
                     try {
                         Files.writeString(temp, state);
                         Files.move(temp,target,StandardCopyOption.REPLACE_EXISTING);
@@ -55,7 +55,7 @@ public final class TimoClient implements ClientModInitializer {
             Thread.currentThread().interrupt();
         } catch (ReflectiveOperationException | LinkageError | RuntimeException | IOException error) {
             try { Files.deleteIfExists(target); } catch (IOException ignored) {}
-            System.err.println("[TIMO Deck] Telemetry unavailable: " + error.getClass().getSimpleName());
+            System.err.println("[PawDeck] Telemetry unavailable: " + error.getClass().getSimpleName());
         }
     }
 }

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#101215">
+<title>PawDeck</title>
+<link rel="icon" type="image/png" href="/icons/PawDeck.png?v=cat1">
+<meta name="revision" content="__VERSION__">
+<link rel="stylesheet" href="/dashboard.css?v=__VERSION__">
+</head>
+<body>
+<main id="home">
+<header class="flex">
+<div id="brand" class="flex"><button id="logo" aria-label="Settings" aria-haspopup="dialog"><img alt="" src="/icons/PawDeck.png?v=cat1"></button><span class="cut" id="name">PawDeck</span></div>
+<span id="status" role="status" aria-label="Connection"></span>
+<nav id="tabs" aria-label="Panels">
+ <button id="goHome" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10H15v-7H9v7H3z"/></svg>Home</button>
+ <div id="gameSwitcher">
+  <button id="goGames" aria-expanded="false" aria-controls="gameMenu" aria-pressed="false">
+   <svg viewBox="0 0 24 24"><path d="M7 5h10q3 0 4 5l1 7c.5 3-2.5 3.5-4 2l-3-3H9l-3 3c-1.5 1.5-4.5 1-4-2l1-7q1-5 4-5Z"/><path d="M6 10h4M8 8v4m7-1h.1M18 9h.1"/></svg>
+   Games<svg id="gamesArrow" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+  </button>
+  <div id="gameMenu" hidden>
+   <button id="goTruck" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 17V5h12v12H9m5-9h4l4 5v4h-1m-5 0h-2M2 17h2"/><circle cx="6.5" cy="17" r="2.5"/><circle cx="18.5" cy="17" r="2.5"/></svg><span>ETS2<small>Euro Truck Simulator 2</small></span></button>
+   <button id="goMinecraft" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg><span>Minecraft<small>Litematica</small></span></button>
+  </div>
+ </div>
+ <button id="goMusic" aria-pressed="false"><img src="/icons/Spotify.png" alt="">Spotify</button>
+</nav>
+<span id="date"></span><time id="clock"></time><button id="options" class="square" aria-label="Full screen"></button>
+</header>
+<nav id="apps" aria-label="Quick launch"></nav>
+<div id="main">
+<section class="card" id="player">
+<button id="cover" aria-label="Browse Spotify library"><span id="art"></span></button>
+<div id="track"><div class="cut" id="title">Waiting for music</div><div class="cut" id="artist">Spotify</div></div>
+<div class="flex" id="progress"><span id="pos">0:00</span><div class="bar"><div id="fill"></div></div><span id="dur">0:00</span></div>
+<div class="flex" id="transport">
+<button id="shuffle" class="mode" aria-label="Shuffle" disabled><svg viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3.5-1.6 5-3.7m4-4.9C15.5 7.1 16.4 6 19 6h2m-3-3 3 3-3 3"/></svg></button><button data-act="previous" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M19 5v14L8 12zM5 5v14"/></svg></button><button data-act="playpause" aria-label="Play or pause" id="play"></button><button data-act="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M5 5v14l11-7zM19 5v14"/></svg></button>
+<button id="repeat" class="mode" aria-label="Repeat" disabled><svg viewBox="0 0 24 24"><path d="M3 11V9a4 4 0 0 1 4-4h13m-3-3 3 3-3 3M21 13v2a4 4 0 0 1-4 4H4m3-3-3 3 3 3"/></svg><span id="repeatOne" hidden>1</span></button></div>
+</section>
+<div id="side">
+<section id="discord" class="card">
+<div class="cut"><div id="voiceTitle" class="flex"></div><div id="dcStatus" class="cut"></div></div>
+<button id="dc_mute" data-act="dc_mute" disabled></button><button id="dc_deaf" data-act="dc_deaf" disabled></button>
+</section>
+<section class="card" id="mixer">
+<div class="flex spread"><h2>Audio mixer</h2><span id="count"></span></div>
+<div class="flex" id="master"><button class="square" aria-label="Mute Windows" data-act="mute" id="mute"></button><label for="vol">Master</label><input id="vol" type="range" min="0" max="100"><output id="volnum"></output></div>
+<div id="empty">Apps playing audio will appear here.</div><div id="mixlist" hidden></div>
+</section></div></div>
+<section class="card" id="stats" aria-label="Performance"></section>
+<section id="truck">
+ <div id="route">
+  <div id="navigator" class="card">
+   <div id="navHead" class="flex">
+    <svg viewBox="0 0 24 24"><path d="M4 20 12 3l8 17-8-4z"/></svg><h2>Navigation</h2>
+    <button id="crop" class="flex" disabled><svg viewBox="0 0 24 24"><path d="M6 3v15h15M3 6h15v15"/></svg>Set crop</button>
+    <button id="bigGPS" class="square" aria-label="Enlarge GPS"></button>
+   </div>
+   <div id="view">
+    <img alt="ETS2 navigation" id="gps" hidden>
+    <div id="standby">
+     <svg id="truckDrawing" viewBox="0 0 164 82" aria-hidden="true">
+     <g stroke-width="2.6"><path d="M12 17h82v35H12zM98 52V10h22q8 0 11 8l10 23 7 6v14h-8m-23 0H63m-45 0h-6v-5m92-32h22l7 17h-29zm0 22h6m30 7h8"/>
+     <circle cx="128" cy="61" r="10"/><circle cx="51" cy="61" r="10"/><circle cx="28" cy="61" r="10"/><path d="M2 71h155M28 60v2m23-2v2m77-2v2M72 61v-6h20v6"/></g>
+     </svg>
+     <h3 id="navMessage">Euro Truck Simulator 2</h3>
+     <p id="navHint">The GPS starts when the game is in focus.</p>
+     <button class="btn" id="startGame"><img alt="" src="/icons/Steam.png">Start ETS2</button>
+    </div>
+   </div>
+   <div id="mapKeys"></div>
+  </div>
+  <div id="quickKeys"></div>
+ </div>
+ <div id="console" class="card">
+  <nav id="groups" aria-label="ETS2 controls"></nav>
+  <div id="truckKeys"></div>
+ </div>
+</section>
+<section id="minecraft">
+ <div id="mcHead" class="card flex">
+  <svg id="mcSymbol" viewBox="0 0 32 32"><path d="M16 2 29 9v14l-13 7-13-7V9Z" fill="#63e8a51a"/><path d="m3 9 13 7 13-7M16 16v14M9.5 5.5l13 7M9.5 12.5l13-7"/></svg>
+  <div id="mcHeading"><h2>Minecraft <span>· Litematica</span></h2><p id="mcStatus" class="cut" role="status">Waiting for Minecraft</p></div>
+  <button class="btn" id="mcSetup"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8"/></svg>Set up keys</button>
+  <button class="btn" id="openPrism">Open Prism<svg viewBox="0 0 24 24"><path d="m5 19 14-14M7 5h12v12"/></svg></button>
+ </div>
+ <div id="mcLeft">
+  <div id="mcDirect"></div>
+  <div id="mcLayers" class="card">
+   <div id="mcLayerHead" class="flex spread"><h2>Layers</h2><span>Layer Mode</span></div>
+   <div id="layerNav"></div>
+   <div id="modeNav"></div>
+  </div>
+ </div>
+ <div id="mcRight" class="card">
+  <nav class="flex" id="mcTabs" aria-label="Litematica controls"><button id="mcSchemes" aria-pressed="true">Schematics</button><button id="mcVisual" aria-pressed="false">Rendering</button></nav>
+  <div id="mcGrid"></div>
+ </div>
+</section>
+
+<div id="musicBar"><button id="backHome" class="square" aria-label="Back to Home"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><div class="flex"><img alt="" src="/icons/Spotify.png">Spotify</div><button id="musicFull" class="square" aria-label="Full screen"></button></div>
+</main>
+<section class="overlay" id="preferences" hidden>
+ <form id="personalize" class="sheet card" role="dialog" aria-modal="true" aria-labelledby="prefHeading">
+  <div class="flex spread"><h2 id="prefHeading">Settings</h2><button class="square close" type="button" aria-label="Close"></button></div>
+  <label for="deckName">Panel name</label>
+  <input id="deckName" required maxlength="24" autocomplete="off" class="field" spellcheck="false">
+  <h3>Theme</h3>
+  <div class="prefRow" id="chooseTheme">
+   <button type="button" data-choice="dark"><svg viewBox="0 0 24 24"><path d="M20 15a9.5 9.5 0 0 1-11-11 9 9 0 1 0 11 11Z"/></svg>Dark</button>
+   <button type="button" data-choice="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>Light</button>
+  </div>
+  <h3>Color</h3>
+  <div class="prefRow" id="chooseSource">
+   <button type="button" data-choice="cover"><svg viewBox="0 0 24 24"><path d="M10 17V6l10-2v11M10 9l10-2"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="15" r="3"/></svg>Album cover</button>
+   <button type="button" data-choice="fixed"><svg viewBox="0 0 24 24"><path d="M12 2c-2 4-7 9-7 13a7 7 0 1 0 14 0c0-4-5-9-7-13Z"/></svg>Fixed color</button>
+  </div>
+  <div id="palette" aria-label="Available colors"></div>
+  <div id="saveRow" class="flex"><button id="cancelPref" type="button" class="btn">Cancel</button><button id="savePref" type="submit" class="btn primary">Save changes</button></div>
+ </form>
+</section>
+<section class="overlay" id="mcDialog" hidden>
+ <div class="sheet card" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+  <div class="flex spread"><h2 id="setupTitle">Set up Litematica</h2><button class="square close" id="closeMc" aria-label="Close"></button></div>
+  <p id="setupInfo"></p><div id="mcInstances"></div>
+ </div>
+</section>
+<section class="overlay" id="calibrate" hidden>
+ <div id="instructions" class="flex"><button id="cancelCrop" class="btn">Cancel</button><b id="cropInfo"></b><button id="resetCrop" class="btn">Reset</button></div>
+ <div id="captureBox"><img id="preview" alt="ETS2 window" draggable="false"><i id="corner" hidden></i><i id="region" hidden></i></div>
+</section>
+
+<section class="overlay" id="library" hidden><div class="sheet card">
+<div id="libhead" class="flex"><h2 class="flex" id="libtitle"></h2><span id="scope">All</span><button class="square" id="reload" aria-label="Refresh"></button><button class="square close" aria-label="Close library"></button></div>
+<p id="libstatus" role="status"></p><div id="scroll"><div id="items"></div><button id="more" class="btn" hidden>Load more</button></div>
+</div></section>
+<div id="appShade" hidden>
+ <div id="appMenu" role="dialog" aria-labelledby="appName">
+  <div id="appName"></div>
+  <button id="appMin"><svg viewBox="0 0 24 24"><path d="M5 18h14"/></svg>Minimize</button>
+  <button id="appClose"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg>Close</button>
+ </div>
+</div>
+<div id="toast" role="status" hidden></div>
+<script src="/dashboard.js?v=__VERSION__"></script>
+</body>
+</html>

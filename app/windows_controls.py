@@ -1,12 +1,4 @@
-"""Lato Windows del pannello: musica, audio, sensori e comandi.
-
-- Musica: controlli multimediali di Windows (Spotify, ma anche YouTube nel browser, VLC...).
-- Audio: pycaw (volume generale, volume dei singoli programmi).
-- Sensori: psutil; temperature da LibreHardwareMonitor se e' aperto con il suo
-  server web attivo, altrimenti nvidia-smi per le schede NVIDIA.
-
-Ogni parte e' indipendente: se ne manca una, le altre continuano a funzionare.
-"""
+"""Windows media, sound, sensors, application launch and accessibility controls."""
 import ctypes
 import hashlib
 import json
@@ -21,10 +13,12 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 import psutil
-import native_icons
+import windows_icons
+from launchers import APPS, APP_EXES, APPS_FOLDER, QUICK_LAUNCH
 import base64
 
-# Va impostato prima che comtypes venga importato: senza, le attese di WinRT (.get()) danno errore.
+
+# Set before importing comtypes. WinRT calls run on a single COM worker.
 sys.coinit_flags = 0  # COINIT_MULTITHREADED
 
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -34,7 +28,7 @@ APP_NAMES = {"spotify": "Spotify", "chrome": "Chrome", "msedge": "Edge", "firefo
 
 
 def pretty(app):
-    """'Spotify.exe' o 'SpotifyAB.SpotifyMusic_xyz!Spotify' -> 'Spotify'."""
+    """Map Windows media session IDs to display names."""
     key = re.sub(r"\.exe$", "", app.split("!")[-1], flags=re.I)
     low = key.lower()
     for k, name in APP_NAMES.items():
@@ -44,7 +38,7 @@ def pretty(app):
 
 
 def number(text):
-    """'45,3 °C' -> 45.3 (LibreHardwareMonitor scrive i numeri nella lingua di Windows)."""
+    """Parse sensor values using either decimal separator."""
     m = re.search(r"-?\d+(?:[.,]\d+)?", str(text))
     return float(m[0].replace(",", ".")) if m else None
 
@@ -63,7 +57,7 @@ class Artwork:
                 return
             self._art_tries = 1
         self._retry = time.monotonic() + 10
-        # La copertina arriva spesso un attimo dopo il titolo: la rileggo per qualche giro.
+
         self._art_tries -= 1
         if props.thumbnail is None:
             return
@@ -75,7 +69,7 @@ class Artwork:
             buf = stream.read_async(self._streams.Buffer(size), size, self._streams.InputStreamOptions.READ_AHEAD).get()
             data = bytes(buf)
         except OSError:
-            return  # il brano e' cambiato proprio adesso
+            return
         if data:
             kind = "image/png" if data[:4] == b"\x89PNG" else "image/jpeg"
             key = hashlib.sha1(data).hexdigest()[:16]
@@ -85,7 +79,7 @@ class Backend:
     def __init__(self, config):
         self.config = config
         self.mixer_icons={}
-        # Audio e WinRT usano COM: tutto passa da questo unico thread, mai da quelli del server web.
+
         self._com = ThreadPoolExecutor(max_workers=1, thread_name_prefix="com")
         self._ready = False
         self._audio = self._media_api = self._streams = None
@@ -107,7 +101,7 @@ class Backend:
     def _load(self):
         errors = []
         try:
-            import comtypes  # noqa: F401  (inizializza COM su questo thread)
+            import comtypes  # noqa: F401
             from pycaw.pycaw import AudioUtilities
             self._audio = AudioUtilities
         except Exception as e:
@@ -122,12 +116,11 @@ class Backend:
             errors.append(f"musica: {e}")
         if errors:
             import logging
-            logging.getLogger("deck").warning("[avvio] parti non disponibili: %s", "; ".join(errors))
+            logging.getLogger("deck").warning("[startup] unavailable components: %s", "; ".join(errors))
 
-    # ----- musica -----
 
     def _session(self, spotify=False):
-        """Prima chi sta suonando; a parita', il programma preferito."""
+        """Prefer an active player, then use the configured source as a tie breaker."""
         if self._media_api is None:
             return None
         if self._manager is None:
@@ -168,10 +161,10 @@ class Backend:
         from winrt.windows.media import MediaPlaybackAutoRepeatMode as Repeat
         s=self._session(spotify)
         if not s or not isinstance(request,dict) or pretty(s.source_app_user_model_id)!=request.get("app"):
-            raise RuntimeError("Il lettore è cambiato. Riprova.")
+            raise RuntimeError("The player changed. Try again.")
         current=self._modes(s.get_playback_info()).get(name)
         if current is None:
-            raise RuntimeError("Comando non disponibile nel lettore corrente.")
+            raise RuntimeError("This player does not support this action.")
         dest=request.get("mode")
         if name=="shuffle":
             if type(dest) is not bool: raise ValueError()
@@ -182,11 +175,11 @@ class Backend:
             change=lambda: s.try_change_auto_repeat_mode_async(value)
         if current==dest: return
         if not change().get():
-            raise RuntimeError("Il lettore ha rifiutato il comando.")
+            raise RuntimeError("The player rejected the action.")
         for _ in range(10):
             time.sleep(.095)
             if self._modes(s.get_playback_info()).get(name)==dest: return
-        return "Il lettore non ha confermato il cambio."
+        return "The player did not confirm the change."
 
     def _read_media(self, spotify=False):
         s = self._session(spotify)
@@ -202,7 +195,7 @@ class Backend:
         if tl is not None:
             dur = max(0, int((tl.end_time - tl.start_time).total_seconds() * 1000))
             pos = max(0, int((tl.position - tl.start_time).total_seconds() * 1000))
-            # Windows aggiorna la posizione solo ogni tanto: aggiungo il tempo passato da allora.
+
             if playing and dur and tl.last_updated_time.year > 2000:
                 pos += max(0, int((datetime.now(timezone.utc) - tl.last_updated_time).total_seconds() * 1000))
                 pos = min(pos, dur)
@@ -227,19 +220,19 @@ class Backend:
 
     def _output(self):
         if self._audio is None:
-            raise RuntimeError("Audio non disponibile")
-        if self._speakers is None or time.time() - self._speakers_at > 5:  # l'uscita puo' cambiare (cuffie)
+            raise RuntimeError("Audio unavailable")
+        if self._speakers is None or time.time() - self._speakers_at > 5:
             self._speakers, self._speakers_at = self._audio.GetSpeakers(), time.time()
         if self._speakers is None:
-            raise RuntimeError("Nessuna uscita audio")
+            raise RuntimeError("No audio output")
         return self._speakers.EndpointVolume
 
     def _sessions(self):
-        """Programmi che stanno usando l'audio: {'spotify': [sessione, ...]}."""
+        """Group active audio sessions by executable."""
         found = {}
         for s in self._audio.GetAllSessions() if self._audio else []:
             try:
-                if s.State != 2 and s.Process is not None:  # 2 = sessione scaduta
+                if s.State != 2 and s.Process is not None:
                     found.setdefault(re.sub(r"\.exe$", "", s.Process.name(), flags=re.I).lower(), []).append(s)
             except (psutil.Error, OSError):
                 continue
@@ -256,14 +249,14 @@ class Backend:
     def mixer_icon(self,app,session):
         icons={'discord':'Discord','discordptb':'Discord','discordcanary':'Discord','spotify':'Spotify',
                'brave':'Brave','telegram':'Telegram','steam':'Steam','steamwebhelper':'Steam',
-               'epicgameslauncher':'EpicGames','epicwebhelper':'EpicGames','explorer':'File','systemsettings':'Impostazioni'}
+               'epicgameslauncher':'EpicGames','epicwebhelper':'EpicGames','explorer':'Files','systemsettings':'Settings'}
         if app in icons:
             return '/icons/'+icons[app]+'.png'
         try:
             path=session.Process.exe()
             url='/mixicon/'+hashlib.sha256(path.encode()).hexdigest()[:20]
             if url not in self.mixer_icons:
-                icon=native_icons.program_icon(path)
+                icon=windows_icons.program_icon(path)
                 if not icon: return ''
                 if len(self.mixer_icons)>=32:
                     self.mixer_icons.pop(next(iter(self.mixer_icons)))
@@ -279,17 +272,16 @@ class Backend:
                     for app, ss in sorted(self._sessions().items())]
         return self._run(read)
 
-    # ----- sensori -----
 
     def _lhm(self):
-        """Sensori di LibreHardwareMonitor come lista di (id, tipo, nome, valore). Vuota se non e' aperto."""
+        """Return available LibreHardwareMonitor sensors."""
         if time.time() < self._lhm_retry:
             return []
         try:
             with self._opener.open(self.config["sensors_url"], timeout=1.5) as r:
                 root = json.load(r)
         except (OSError, ValueError):
-            self._lhm_retry = time.time() + 15  # chiuso: riprovo piu' tardi, senza rallentare il resto
+            self._lhm_retry = time.time() + 15
             return []
         found, todo = [], [root]
         while todo:
@@ -303,7 +295,7 @@ class Backend:
 
     @staticmethod
     def _pick(sensors, prefix, kind, names):
-        """Il primo sensore che corrisponde ai nomi preferiti, altrimenti il valore piu' alto del gruppo."""
+        """Choose the preferred sensor or the highest reading."""
         group = [(text, v) for sid, t, text, v in sensors
                  if sid.startswith(prefix) and t == kind and "distance" not in text.lower() and (v > 0 or kind != "Temperature")]
         for name in names:
@@ -321,7 +313,7 @@ class Backend:
             load, temp = (float(x) for x in r.stdout.splitlines()[0].split(","))
             return load, temp
         except FileNotFoundError:
-            self._smi_ok = False  # non c'e' una scheda NVIDIA: inutile riprovare
+            self._smi_ok = False
         except (OSError, ValueError, IndexError, subprocess.TimeoutExpired):
             pass
         return None
@@ -344,8 +336,8 @@ class Backend:
 
             ram = psutil.virtual_memory()
             items += [
-                {"id": "ram", "label": "RAM", "value": f"{(ram.total - ram.available) / 2**30:.1f}".replace(".", ","),
-                 "note": f"di {ram.total / 2**30:.0f} GB", "pct": round(ram.percent)},
+                {"id": "ram", "label": "RAM", "value": f"{(ram.total - ram.available) / 2**30:.1f}",
+                 "note": f"of {ram.total / 2**30:.0f} GB", "pct": round(ram.percent)},
                 self._network(),
             ]
             return items
@@ -354,10 +346,9 @@ class Backend:
         c, now, old = psutil.net_io_counters(), time.time(), self._net
         self._net = (now, c.bytes_recv, c.bytes_sent)
         down, up = ((c.bytes_recv - old[1]) / (now - old[0]), (c.bytes_sent - old[2]) / (now - old[0])) if old else (0, 0)
-        return {"id": "net", "label": "Rete", "value": f"{max(0, down) * 8 / 1e6:.1f}".replace(".", ","),
+        return {"id": "net", "label": "Network", "value": f"{max(0, down) * 8 / 1e6:.1f}",
                 "note": "Mbit/s ↓", "up": round(max(0, up) * 8 / 1e6, 1)}
 
-    # ----- comandi -----
 
     def rest(self):
         # Drop artwork and return inactive physical pages once per idle period.
@@ -376,8 +367,8 @@ class Backend:
 
     def action(self, name, value=None):
         if name=="truck":
-            import truck
-            return truck.command(str(value))
+            import ets2
+            return ets2.command(str(value))
         spotify=name in ("sp_shuffle","sp_repeat","sp_playpause","sp_next","sp_previous")
         if spotify: name=name[3:]
         if name in ("shuffle","repeat"):
@@ -393,7 +384,7 @@ class Backend:
         if name=='app_mute':
             def toggle_app():
                 sessions=self._sessions().get(str(value),[])
-                if not sessions: raise RuntimeError("App non attiva nel mixer")
+                if not sessions: raise RuntimeError("App not active in the mixer")
                 muted=not all(s.SimpleAudioVolume.GetMute() for s in sessions)
                 for s in sessions:
                     s.SimpleAudioVolume.SetMute(int(muted),None)
@@ -418,30 +409,21 @@ class Backend:
         s = self._session(spotify)
         if s is None:
             if name != "playpause":
-                raise RuntimeError("Niente in riproduzione")
+                raise RuntimeError("Nothing playing")
             try:
                 os.startfile("spotify:")
             except OSError:
-                raise RuntimeError("Spotify non è installato")
-            return "Apro Spotify"
+                raise RuntimeError("Spotify is not installed")
+            return "Opening Spotify"
         call = {"playpause": s.try_toggle_play_pause_async, "next": s.try_skip_next_async,
                 "previous": s.try_skip_previous_async}[name]
         if not call().get():
-            raise RuntimeError("Il programma non accetta il comando")
+            raise RuntimeError("The application rejected the command")
 
 U = ctypes.windll.user32
 U.GetForegroundWindow.restype = ctypes.c_void_p
-APPS = {
-    'Discord': 'com.squirrel.Discord.Discord',
-    'Spotify': 'SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify',
-    'Telegram': 'TelegramMessengerLLP.TelegramDesktop_t4vj0pshhgkwm!Telegram.TelegramDesktop.Store',
-    'Brave': 'Brave.76TJ7K5IH6LX2SG2UDK2B4RXZM',
-    'Steam': 'steam://open/main',
-    'Epic Games': os.path.join(os.environ['APPDATA'],'Microsoft','Windows','Start Menu','Programs','Epic Games Launcher.lnk'),
-    'File': 'explorer.exe', 'Impostazioni': 'ms-settings:'
-}
 from ctypes import wintypes as W
-from native_icons import bind
+from windows_icons import bind
 P = ctypes.c_void_p
 owner_of = bind(U, 'GetWindow', P, P, W.UINT)
 popup_of = bind(U, 'GetLastActivePopup', P, P)
@@ -449,13 +431,6 @@ set_fg = bind(U, 'SetForegroundWindow', W.BOOL, P)
 show_async = bind(U, 'ShowWindowAsync', W.BOOL, P, ctypes.c_int)
 launch_lock = threading.Lock()
 recent_launch = {}
-APP_EXES = {
-    'Brave': ('brave',), 'Telegram': ('telegram',),
-    'Discord': ('discord','discordptb','discordcanary'), 'Spotify': ('spotify',),
-    'Steam': ('steamwebhelper','steam'), 'Epic Games': ('epicgameslauncher','epicwebhelper'),
-    'File': ('explorer',), 'Impostazioni': ('systemsettings','applicationframehost')
-}
-
 def window_class(h):
     name=ctypes.create_unicode_buffer(128)
     U.GetClassNameW(P(h),name,128)
@@ -473,7 +448,7 @@ def settings_frame(h):
     return bool(matched)
 
 def main_window(key):
-    """Ordine Z di Windows. Ignora overlay, notifiche, pannelli di servizio e splash."""
+    """Find the top-level application window in Z order."""
     wanted=APP_EXES[key]
     hits=[]
     @ctypes.WINFUNCTYPE(W.BOOL,P,P)
@@ -485,7 +460,7 @@ def main_window(key):
         if ex & 0x08000080 or (owner_of(h,4) and not ex & 0x40000):
             return True
         cls=window_class(h)
-        if key=='File' and cls not in ('CabinetWClass','ExploreWClass'):
+        if key=='Files' and cls not in ('CabinetWClass','ExploreWClass'):
             return True
         if key in ('Discord','Spotify','Brave') and cls!='Chrome_WidgetWin_1':
             return True
@@ -509,7 +484,7 @@ def main_window(key):
 def activate(h):
     if not U.IsWindow(P(h)): return False
     if U.IsIconic(P(h)):
-        show_async(h,9) # SW_RESTORE conserva l'eventuale stato massimizzato.
+        show_async(h,9)
         for _ in range(25):
             time.sleep(.025)
             if not U.IsIconic(P(h)): break
@@ -522,8 +497,8 @@ def activate(h):
     set_fg(h)
     time.sleep(.055)
     if ready(): return True
-    # Windows può rifiutare l'attivazione da un processo in background.
-    # Il tocco di Alt è riservato ai pulsanti di avvio e non usa Alt+Tab.
+
+
     if not any(U.GetAsyncKeyState(vk)&0x8000 for vk in (0x10,0x11,0x12,0x5b,0x5c)):
         U.keybd_event(0x12,0x38,0,0)
         U.keybd_event(0x12,0x38,2,0)
@@ -538,20 +513,20 @@ def window_action(action,key):
     with launch_lock:
         h=main_window(key)
         if not h or app_at(h) not in APP_EXES[key]:
-            raise RuntimeError("Nessuna finestra aperta per "+key)
+            raise RuntimeError("No open window for "+key)
         if not U.IsWindowEnabled(P(h)):
-            raise RuntimeError("Controlla la finestra di dialogo di "+key+" sul PC.")
+            raise RuntimeError("Check the dialog for "+key+" on the PC.")
         if action=="minimize_app":
-            if U.IsIconic(P(h)): return key+" è già ridotta a icona"
+            if U.IsIconic(P(h)): return key+" is already minimized"
             ok=show_async(h,6)
         else:
-            # WM_CLOSE, come la X della finestra. Mai terminare il processo.
+
             ok=U.PostMessageW(P(h),0x0010,0,0)
-        if not ok: raise RuntimeError("Windows non ha accettato il comando.")
+        if not ok: raise RuntimeError("Windows rejected the command.")
         if action=="close_app":
             recent_launch.pop(key,None)
-            return "Chiusura richiesta per "+key
-        return "Riduci a icona · "+key
+            return "Requested close for "+key
+        return "Minimize · "+key
 
 def launch(key):
     target=APPS[key]
@@ -559,28 +534,28 @@ def launch(key):
         h=main_window(key)
         if h:
             if not activate(h):
-                raise RuntimeError('Windows non ha portato in primo piano '+key+'. Riprova.')
+                raise RuntimeError('Windows could not focus '+key+'. Try again.')
             return
         now=time.monotonic()
         if now-recent_launch.get(key,-100)>12:
             recent_launch[key]=now
             try:
-                if key in ('Discord','Spotify','Telegram','Brave'):
+                if key in APPS_FOLDER:
                     subprocess.Popen([os.path.join(os.environ['WINDIR'],'explorer.exe'), 'shell:AppsFolder\\'+target])
                 else:
                     os.startfile(target)
             except OSError:
                 recent_launch.pop(key,None)
-                raise RuntimeError('Impossibile avviare '+key)
-    # Attendi anche i client già in esecuzione nell'area di notifica.
+                raise RuntimeError('Could not start '+key)
+
     for _ in range(65):
         time.sleep(.15)
         h=main_window(key)
         if h:
             recent_launch.pop(key,None)
-            if not activate(h): raise RuntimeError('Windows non ha attivato '+key)
+            if not activate(h): raise RuntimeError('Windows could not activate '+key)
             return
-    return 'Avvio richiesto. Finestra di '+key+' non ancora disponibile.'
+    return 'Launch requested. The window for '+key+' is not available yet.'
 
 class KeyboardEvent(ctypes.Structure):
     _fields_=[('vk',W.WORD),('scan',W.WORD),('flags',W.DWORD),('time',W.DWORD),('info',ctypes.c_size_t)]
@@ -593,32 +568,32 @@ class Input(ctypes.Structure):
 
 voice_action_lock=threading.Lock()
 def discord_hotkey(control):
-    # Associazioni globali salvate in Discord. Nessun input diretto alla finestra Discord.
+
     function_key={'mute':0x7a,'deaf':0x79}[control]
     for _ in range(10):
         if not any(U.GetAsyncKeyState(vk)&0x8000 for vk in (0x12,0x5b,0x5c,function_key)):
             break
         time.sleep(.03)
     else:
-        raise RuntimeError('Rilascia Alt, Win o il tasto funzione e riprova.')
+        raise RuntimeError('Release Alt, Win or the function key and try again.')
     seq=[k for k in (0xa2,0xa1) if not U.GetAsyncKeyState(k)&0x8000]+[function_key]
     events=(Input*(2*len(seq)))()
     for i,k in enumerate(seq+seq[::-1]):
         events[i].kind=1
         events[i].data.key=KeyboardEvent(k,U.MapVirtualKeyW(k,0),0 if i<len(seq) else 2,0,0)
     if U.SendInput(len(events),events,ctypes.sizeof(Input))!=len(events):
-        raise RuntimeError('Windows non ha ricevuto la scorciatoia Discord.')
+        raise RuntimeError('Windows did not receive the Discord shortcut.')
 
 def change_voice(control):
     with voice_action_lock:
         h=app_window(APP_EXES['Discord'])
-        if not h: raise RuntimeError('Discord non è aperto')
+        if not h: raise RuntimeError('Discord is not running')
         try:
             before=voice_pool.submit(probe,h).result(timeout=1)
         except Exception:
             before={}
         if control=='mute' and before.get('deaf') and before.get('mute'):
-            raise RuntimeError('Riattiva prima l’audio di Discord.')
+            raise RuntimeError('Undeafen Discord first.')
         discord_hotkey(control)
         for wait in (.12,.22,.35):
             time.sleep(wait)
@@ -631,8 +606,7 @@ def change_voice(control):
                 break
             if value is not None and value!=before.get(control):
                 return
-        return 'Controlla le associazioni globali di Discord. Cambio di stato non confermato.'
-
+        return 'Check the Discord global shortcuts. The state change was not confirmed.'
 
 
 def app_at(hwnd):
@@ -675,7 +649,7 @@ def voice_key(label):
     return None
 
 def voice_off(el,toggle):
-    # Discord espone lo stato tramite ARIA, il pattern Windows e lo stile del pulsante.
+
     aria=(el.CurrentAriaProperties or '').casefold().split(';')
     style=(el.CurrentClassName or '').casefold()
     if 'checked=true' in aria or 'pressed=true' in aria or 'redglow_' in style:
@@ -701,7 +675,7 @@ def voice(h):
         if 'audioButtonWithMenu' in (el.CurrentClassName or ''):
             candidates.append(el)
     if len(candidates)!=2:
-        # Alcune versioni espongono un pulsante disabilitato anziché un interruttore.
+
         for el in candidates:
             panel=ui.ControlViewWalker.GetParentElement(el)
             if panel and 'panels_' in (panel.CurrentClassName or ''):
@@ -724,7 +698,6 @@ def voice(h):
             toggle=pat.QueryInterface(lib.IUIAutomationTogglePattern) if pat else None
             out[key]=voice_off(el,toggle)
     return out
-
 
 
 voice_pool=ThreadPoolExecutor(1)
@@ -754,18 +727,17 @@ def context():
             context.last=sample
             context.last_at=now
     info=context.last if now-getattr(context,'last_at',0)<4 else None
-    current={'explorer':'File','steamwebhelper':'Steam','epicgameslauncher':'Epic Games','epicwebhelper':'Epic Games','systemsettings':'Impostazioni'}.get(app,pretty(app))
-    return dict(truck=app=="eurotrucks2",app=current if current in APPS else '',apps=list(APPS),discord=bool(h),voice=info)
+    current = next((name for name, executables in APP_EXES.items() if app in executables), '')
+    return dict(truck=app=="eurotrucks2",app=current if current in APPS else '',apps=list(QUICK_LAUNCH),discord=bool(h),voice=info)
 
-# Spotify desktop, accessibilità di Windows. Le scelte inviate dal tablet
-# sono identificatori di righe già lette e vengono ricontrollate prima del play.
+
 music_pool = ThreadPoolExecutor(1, thread_name_prefix='library')
 catalog = {}
 library_lock = threading.Lock()
 
 def library_job(kind, offset=0, selection=None):
     if not library_lock.acquire(False):
-        raise RuntimeError('Spotify è occupato. Riprova tra un attimo.')
+        raise RuntimeError('Spotify is busy. Try again shortly.')
     try:
         job = music_pool.submit(spotify_call, kind, offset, selection)
         job.add_done_callback(lambda future: library_lock.release())
@@ -776,7 +748,7 @@ def library_job(kind, offset=0, selection=None):
         return job.result(timeout=23)
     except TimeoutError:
         job.cancel()
-        raise RuntimeError('Spotify non risponde. Apri la libreria sul PC e riprova.')
+        raise RuntimeError('Spotify is not responding. Open Your Library on the PC and try again.')
 
 def spotify_call(kind, offset=0, selection=None, check_only=False):
     import comtypes
@@ -784,10 +756,10 @@ def spotify_call(kind, offset=0, selection=None, check_only=False):
     try:
         if selection is not None:
             if not isinstance(selection,str) or selection not in catalog:
-                raise RuntimeError('Aggiorna la libreria e scegli di nuovo.')
+                raise RuntimeError('Refresh the library and choose again.')
             kind, offset, title, detail = catalog[selection]
         if kind != "all" or type(offset) not in (int,float) or not 0 <= offset <= 100:
-            raise ValueError('Richiesta non valida')
+            raise ValueError('Invalid request')
         sp = SpotifyLibrary()
         if U.IsIconic(sp.hwnd):
             U.ShowWindowAsync(sp.hwnd,9)
@@ -800,8 +772,8 @@ def spotify_call(kind, offset=0, selection=None, check_only=False):
         raise
     except Exception:
         import logging
-        logging.getLogger('deck').exception('Controlli della libreria Spotify')
-        raise RuntimeError('Apri La tua libreria su Spotify per PC, poi riprova.')
+        logging.getLogger('deck').exception('Spotify library controls')
+        raise RuntimeError('Open Your Library in Spotify for desktop and try again.')
     finally:
         comtypes.CoUninitialize()
 
@@ -835,7 +807,7 @@ class SpotifyLibrary:
                 launch('Spotify')
                 opened=True
             time.sleep(.28)
-        raise RuntimeError('Espandi La tua libreria su Spotify per PC, poi riprova.')
+        raise RuntimeError('Expand Your Library in Spotify on the PC and try again.')
 
     def find(self,el,prop,val):
         items=el.FindAll(4,self.cond(prop,val))
@@ -844,7 +816,7 @@ class SpotifyLibrary:
     def invoke(self,el):
         pat = el.GetCurrentPattern(10000)
         if not pat or not el.CurrentIsEnabled:
-            raise RuntimeError('Controllo Spotify non disponibile.')
+            raise RuntimeError('Spotify control unavailable.')
         pat.QueryInterface(self.lib.IUIAutomationInvokePattern).Invoke()
 
     def choose(self,kind):
@@ -854,12 +826,12 @@ class SpotifyLibrary:
             if not clear: return
             self.invoke(clear)
             time.sleep(.38)
-        raise RuntimeError('Azzera i filtri nella libreria di Spotify.')
+        raise RuntimeError('Clear the filters in your Spotify library.')
 
     def grid(self):
         grid=self.nav.FindFirst(4,self.cond(30101,'grid'))
         if not grid:
-            raise RuntimeError('Nessun elemento visibile. Controlla i filtri in Spotify.')
+            raise RuntimeError('Nothing visible. Check the filters in Spotify.')
         return grid
 
     def scroll(self):
@@ -916,14 +888,14 @@ class SpotifyLibrary:
             if not rows:
                 time.sleep(.3)
                 rows=self.rows()
-            # Solo elementi visibili. Le righe fuori schermo sono precaricate da Spotify.
+
             viewport=self.ui.ControlViewWalker.GetParentElement(self.grid()).CurrentBoundingRectangle
             boxes=[el.CachedBoundingRectangle for _,_,el in rows]
             visible=[i for i,r in enumerate(boxes) if viewport.top<=r.top<r.bottom<=viewport.bottom]
             thumbs={}
             if visible and app_at(self.hwnd)=='spotify':
                 try:
-                    thumbs=native_icons.library_icons(self.hwnd,viewport,boxes)
+                    thumbs=windows_icons.library_icons(self.hwnd,viewport,boxes)
                 except OSError:
                     pass
             for i in visible or range(len(rows)):
@@ -946,7 +918,7 @@ class SpotifyLibrary:
                     del catalog[k]
                 if len(catalog)<=2000: break
         if not found and not start:
-            raise RuntimeError('Nessuna voce riproducibile. Espandi la libreria di Spotify sul PC.')
+            raise RuntimeError('Nothing playable. Expand Your Library in Spotify on the PC.')
         return {'items':list(found.values()),'next':cursor}
 
     def play(self,pct,title,detail,check):
@@ -965,10 +937,10 @@ class SpotifyLibrary:
                         time.sleep(.14)
                         if btn.CurrentName.strip()!=btn.CachedName.strip(): continue
                 if not btn.GetCurrentPattern(10000) or not btn.CurrentIsEnabled:
-                    raise RuntimeError('Riproduzione non disponibile in Spotify.')
+                    raise RuntimeError('Playback unavailable in Spotify.')
                 if check: return True
                 if btn.CurrentName.lower().startswith(('pausa','metti in pausa','pause')):
-                    return 'Già in riproduzione'
+                    return 'Already playing'
                 self.invoke(btn)
-                return 'Riproduzione da Spotify'
-        raise RuntimeError('La libreria è cambiata. Aggiornala e riprova.')
+                return 'Playing on Spotify'
+        raise RuntimeError('The library changed. Refresh and try again.')

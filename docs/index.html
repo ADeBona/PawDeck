@@ -1,41 +1,107 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TIMO Deck — Controlla Windows dal tablet</title>
-<meta name="description" content="Un pannello locale per Windows. Usa il tablet per il mixer audio, Spotify, Discord, Euro Truck Simulator 2 e Minecraft.">
-<link rel="icon" href="assets/mark.png"><link rel="stylesheet" href="site.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>PawDeck — A tablet control panel for Windows</title>
+  <meta name="description" content="Turn a spare tablet into a Windows control panel. Mix app audio, control Discord and Spotify, drive in ETS2 and build with Litematica over your local network.">
+  <meta name="theme-color" content="#101416">
+  <meta property="og:title" content="PawDeck — Your PC, one tap away">
+  <meta property="og:description" content="Give a spare tablet a new job. Explore six previews, set up your PC and make the controls your own.">
+  <meta property="og:image" content="https://milktimo6.github.io/PawDeck/assets/home.png">
+  <link rel="icon" href="assets/mark.png">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="site.js"></script>
 </head>
 <body>
-<header><a class="brand" href="#"><img alt="" src="assets/mark.png">TIMO Deck</a>
-<nav><a href="#inizia">Installazione</a><a href="https://github.com/milktimo6/TIMO-Deck/blob/main/guide/CONFIGURAZIONE.md">Guida</a><a class="git" href="https://github.com/milktimo6/TIMO-Deck">GitHub ↗</a></nav></header>
-<main>
-<section class="hero">
-<div class="copy">
-<p class="tag"><i></i> Windows 10 e 11 · Rete locale</p>
-<h1>Controlla il PC<br><em>dal tablet.</em></h1>
-<p class="lead">Regola il mixer, silenzia Discord e cambia brano senza uscire dal gioco. Usa il navigatore di ETS2 o i comandi di Litematica sul secondo schermo.</p>
-<a class="download" href="https://github.com/milktimo6/TIMO-Deck/releases/latest/download/TIMO-Deck-Windows.zip"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Scarica per Windows</a>
-<p class="note">Python 3.13 o 3.14 · 64 bit</p>
-</div>
-<figure>
-<div id="frame"><img id="preview" alt="Home di TIMO Deck" width="1024" height="600" src="assets/home.png"></div>
-<div class="switch" role="group" aria-label="Anteprime del pannello">
-<button aria-pressed="true" data-page="home">Home</button><button aria-pressed="false" data-page="music">Spotify</button><button aria-pressed="false" data-page="truck">ETS2</button><button aria-pressed="false" data-page="minecraft">Minecraft</button><button aria-pressed="false" data-page="light">Tema chiaro</button><button aria-pressed="false" data-page="settings">Impostazioni</button>
-</div>
-<figcaption id="caption" aria-live="polite">Anteprima con dati dimostrativi. Seleziona un pannello per esplorarlo.</figcaption>
-</figure>
-</section>
-<section id="inizia">
-<h2>Primo avvio</h2>
-<div class="steps">
-<article><b>01</b><h3>Prepara Windows</h3><p>Installa <a href="https://www.python.org/downloads/windows/">Python</a> a 64 bit, estrai lo ZIP e apri <strong>Avvia.bat</strong>. La prima installazione scarica i componenti necessari.</p></article>
-<article><b>02</b><h3>Abbina il tablet</h3><p>Collegati alla stessa rete privata. Apri nel browser l’indirizzo indicato sul PC e usa il codice di <strong>Mostra-PIN.bat</strong>.</p></article>
-<article><b>03</b><h3>Scegli il tuo stile</h3><p>Tocca il gatto per cambiare nome, tema e colore. Per configurare i giochi e le spie segui la <a href="https://github.com/milktimo6/TIMO-Deck/blob/main/guide/CONFIGURAZIONE.md">guida alle integrazioni</a>.</p></article>
-</div>
-</section>
+<header><nav class="wrap" aria-label="Main">
+  <a class="brand" href="#top"><img src="assets/mark.png" alt="" width="40" height="40">PawDeck</a>
+  <div class="links"><a href="#panels">Features</a><a href="#setup">Setup</a><a href="#customize">Customize</a><a href="#faq">FAQ</a></div>
+  <a class="github" href="https://github.com/milktimo6/PawDeck">GitHub <span aria-hidden="true">↗</span></a>
+</nav></header>
+<main id="top">
+  <section class="hero wrap" aria-label="Overview">
+    <div class="intro">
+      <div class="eyebrow"><i></i> Windows &nbsp;/&nbsp; Local network</div>
+      <h1>Your PC.<br><em>One tap away.</em></h1>
+      <p>Turn a spare tablet into a control panel for Windows. Mix your audio, mute Discord or switch tracks without leaving your game.</p>
+      <div class="actions">
+        <a class="primary" href="https://github.com/milktimo6/PawDeck/releases/latest/download/PawDeck-Windows.zip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download for Windows</a>
+        <a class="textlink" href="#setup">Setup guide ↓</a>
+      </div>
+      <small>Windows 10 or 11 · 64-bit Python · Tablet browser</small>
+    </div>
+    <div class="gallery">
+      <button id="enlarge" aria-label="Enlarge the selected dashboard preview"><img id="preview" src="assets/home.png" alt="PawDeck Home with app shortcuts, media controls, Discord and volume sliders" width="1620" height="960" fetchpriority="high"></button>
+      <div class="choices" aria-label="Preview screens" role="group">
+        <button data-view="home" aria-pressed="true">Home</button>
+        <button data-view="music" aria-pressed="false">Spotify</button>
+        <button data-view="truck" aria-pressed="false">ETS2</button>
+        <button data-view="minecraft" aria-pressed="false">Minecraft</button>
+        <button data-view="light" aria-pressed="false">Light mode</button>
+        <button data-view="settings" aria-pressed="false">Settings</button>
+      </div>
+      <p id="caption" aria-live="polite">Tap an app to focus it. Hold to minimize or close its window.</p>
+    </div>
+    <dialog aria-label="Dashboard preview"><button id="dismiss" aria-label="Close preview">×</button><img id="detail" alt=""></dialog>
+  </section>
+  <section class="wrap section" id="panels">
+    <div class="eyebrow">01 &nbsp; / &nbsp; Features</div>
+    <h2>Keep your game in focus.</h2>
+    <p>Open ETS2 or a recognized Minecraft Java profile and PawDeck switches panels automatically. Close the game to return Home, or switch panels yourself.</p>
+    <div class="grid">
+      <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z"/></svg><h3>Desktop shortcuts</h3><p>Launch apps or bring existing windows forward. Hold a tile for window actions. Check CPU, RAM, network activity and supported GPU sensors.</p></article>
+      <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v8m0 4v6M12 3v3m0 4v11m8-18v11m0 4v3M1 13h6m2-5h6m2 8h6"/></svg><h3>Mixer &amp; Discord</h3><p>Drag a slider for Windows or a single app. Tap an icon to mute. Use Discord’s global shortcuts for microphone and deafen controls while you play.</p></article>
+      <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16V5l12-2v11M8 9l12-2"/><ellipse cx="5" cy="17" rx="3" ry="3"/><ellipse cx="17" cy="15" rx="3" ry="3"/></svg><h3>Spotify</h3><p>Open the landscape player, shuffle or repeat a track. Tap the cover to browse the albums and playlists available through Spotify’s desktop library.</p></article>
+      <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17H2V5h12v12H9m5-9h4l4 5v4h-1m-6 0h-1"/><circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/></svg><h3>Euro Truck Simulator 2</h3><p>Crop the in-game GPS onto your tablet. Use 47 controls for driving, cameras and more. The optional telemetry plugin tracks eight switches, even from a wheel.</p></article>
+      <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><h3>Minecraft Java</h3><p>Use 25 Litematica shortcuts for layers, rendering and schematics. Add live Easy Place and Auto Pick indicators on Fabric. <strong>Prism is optional.</strong></p></article>
+      <article><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg><h3>Your tablet, your style</h3><p>Tap the cat to rename your panel, choose light or dark mode and follow album colors or set a fixed accent. Preferences sync across paired browsers.</p></article>
+    </div>
+    <a class="textlink" href="https://github.com/milktimo6/PawDeck/blob/main/guides/controls.md">All controls and optional integrations ↗</a>
+  </section>
+  <section class="wrap section split" id="setup">
+    <div><div class="eyebrow">02 &nbsp; / &nbsp; Setup</div><h2>From ZIP to tablet.</h2>
+      <p>Your PC serves the dashboard on your home network. The tablet only needs a browser. This gallery uses sample data, including the GPS route.</p>
+      <a class="textlink" href="https://github.com/milktimo6/PawDeck/blob/main/guides/setup.md">Installation &amp; troubleshooting ↗</a>
+    </div>
+    <ol>
+      <li><h3>Prepare your PC</h3><p>Install <a href="https://www.python.org/downloads/windows/">64-bit Python 3.13 or 3.14</a>. Extract the <a href="https://github.com/milktimo6/PawDeck/releases/latest/download/PawDeck-Windows.zip">Windows ZIP</a> into a writable folder.</p></li>
+      <li><h3>Start PawDeck</h3><p>Run <code>Start-PawDeck.bat</code>. The first run downloads dependencies. Allow access only on your trusted private network. Keep the window open.</p></li>
+      <li><h3>Pair your tablet</h3><p>Open the address printed on the PC in your tablet’s browser. Run <code>Show-PIN.bat</code> on the PC and enter the six digits on the tablet.</p></li>
+      <li><h3>Make it yours</h3><p>Tap the cat to personalize Home. Run <code>Enable-Startup.bat</code> for automatic startup at sign-in. Set up game plugins only if you want live indicators.</p></li>
+    </ol>
+  </section>
+  <section class="wrap section" id="customize">
+    <div class="eyebrow">03 &nbsp; / &nbsp; Customize</div>
+    <h2>Build your own layout.</h2>
+    <p>Edit the launcher list in <code>app/launchers.py</code> or extend a local copy with a coding assistant. Pick a starting prompt, change the details and review the edits before running them.</p>
+    <div class="workshop">
+      <div class="promptlist" role="group" aria-label="Example prompts">
+        <button data-prompt="replace" aria-pressed="true">Swap an app</button>
+        <button data-prompt="hide" aria-pressed="false">Remove a feature</button>
+        <button data-prompt="game" aria-pressed="false">Add a game</button>
+        <button data-prompt="tablet" aria-pressed="false">Fit a smaller tablet</button>
+        <button data-prompt="profiles" aria-pressed="false">Save layouts</button>
+      </div>
+      <div class="sample"><div class="row"><span>Example prompt</span><button id="copy" aria-live="polite">Copy prompt</button></div>
+        <p id="prompt" aria-live="polite">Replace Telegram with OBS Studio in PawDeck’s launcher row. Open the installed app or focus its existing window, use its local icon and keep hold-to-minimize and close. Limit the target to a fixed path on the PC. Test the running and closed cases.</p>
+      </div>
+    </div>
+    <a class="textlink" href="https://github.com/milktimo6/PawDeck/blob/main/guides/customize.md">Code map, editing examples and more prompts ↗</a>
+  </section>
+  <section class="wrap section split" id="faq">
+    <div><div class="eyebrow">04 &nbsp; / &nbsp; FAQ</div><h2>Before you start.</h2></div>
+    <div>
+      <details open><summary>Do I need Prism Launcher?</summary><p>No. The standard Java folder and supported Prism profiles are detected automatically. For a different launcher, register the actual game folder in <code>app/minecraft-folders.json</code>. Java must run from that folder. Litematica commands require Litematica and MaLiLib. <a href="https://github.com/milktimo6/PawDeck/blob/main/guides/controls.md#minecraft-java">See the folder example</a>.</p></details>
+      <details><summary>Can I use an old Android tablet?</summary><p>Yes, if its browser supports modern JavaScript, cookies, CSS Grid and Fetch. Landscape works best. Full screen depends on browser support. Try the local address before enabling startup.</p></details>
+      <details><summary>Can I use it away from home?</summary><p>PawDeck is designed for a trusted private network. Its local HTTP traffic is unencrypted. Keep your PIN private, never expose the port to the internet and pair only devices you control.</p></details>
+      <details><summary>Do I need the games or Spotify?</summary><p>Home works independently. Use the integrations you have. Music controls depend on what the active player exposes to Windows. Discord voice controls require two configured keybinds.</p></details>
+      <details><summary>How do I update or stop PawDeck?</summary><p>Stop the server before replacing files. Keep local settings private and reapply your launcher changes. Remove the PawDeck shortcut from <code>shell:startup</code> to disable automatic startup. <a href="https://github.com/milktimo6/PawDeck/blob/main/guides/setup.md#maintenance">Maintenance guide</a>.</p></details>
+    </div>
+  </section>
 </main>
-<footer><span>TIMO Deck · Progetto indipendente</span><a href="https://github.com/milktimo6/TIMO-Deck/releases">Versioni e download ↗</a></footer>
-<script src="site.js"></script>
-</body></html>
+<footer class="wrap"><a class="brand" href="#top"><img src="assets/mark.png" alt="" width="35" height="35">PawDeck</a>
+  <a href="https://github.com/milktimo6/PawDeck/releases">Releases ↗</a><a href="https://github.com/milktimo6/PawDeck/issues">Report an issue ↗</a>
+</footer>
+</body>
+</html>

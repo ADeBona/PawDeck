@@ -1,4 +1,4 @@
-"""Icone fornite da Windows e miniature visibili nella barra della libreria di Spotify."""
+"""Native Windows icons and visible Spotify library thumbnails."""
 import base64
 import ctypes as c
 from ctypes import wintypes as w
@@ -84,7 +84,7 @@ def program_icon(path):
         destroy_icon(h)
 
 def library_icons(hwnd,area,boxes):
-    """Solo i quadrati delle copertine nella finestra Spotify, mai il desktop."""
+    """Capture only cover tiles from the Spotify window."""
     ctx=dpi(-4)
     try:
         rect=w.RECT()

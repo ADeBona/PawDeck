@@ -1,4 +1,4 @@
-"""Stato ETS2, telemetria luci e comandi limitati alla finestra di gioco."""
+"""ETS2 foreground checks, fixed commands and dashboard telemetry."""
 import ctypes
 import os
 import queue
@@ -13,8 +13,7 @@ user.GetForegroundWindow.restype = ctypes.c_void_p
 _ID = r'\euro truck simulator 2\bin\win_x64\eurotrucks2.exe'
 _launch = -10
 
-# Il processo resta attivo anche con Alt+Tab. Solo la finestra in primo piano
-# è autorizzata a ricevere input e a fornire il riquadro del GPS.
+
 _game = None
 _next_search = 0.0
 _game_lock = threading.Lock()
@@ -51,11 +50,11 @@ def running():
         return 0
 
 def lights(pid):
-    """Sola lettura. Non creare la memoria se il plugin non è disponibile."""
+    """Read the four-byte mapping only when the game plugin created it."""
     if not pid:
         return 0
     read = 4 # FILE_MAP_READ
-    handle = _kernel.OpenFileMappingW(read, False, f'Local\\TimoDeck.Lights.v1.{pid:08x}')
+    handle = _kernel.OpenFileMappingW(read, False, f'Local\\PawDeck.Lights.v1.{pid:08x}')
     if not handle:
         return 0
     try:
@@ -74,7 +73,6 @@ def status():
     return dict(running=bool(pid), focus=bool(pid and foreground()), lights=lights(pid))
 
 
-
 def foreground():
     hwnd = user.GetForegroundWindow()
     if not hwnd or user.IsIconic(ctypes.c_void_p(hwnd)):
@@ -88,7 +86,8 @@ def foreground():
         pass
     return None
 
-# Scancode DirectInput del profilo ETS2. Il client può scegliere solo questi comandi.
+
+# Only fixed DirectInput scan codes are accepted. Bit 8 marks extended keys.
 KEYS = dict(engine=0x12, light=0x26, wipers=0x19, flasher4way=0x21,
             parkingbrake=0x39,
             cruiectrl=0x2e, cruiectrlinc=0x4e, cruiectrldec=0x4a, cruiectrlres=0x35 | 0x100,
@@ -104,26 +103,26 @@ _keylock = threading.Lock()
 
 def command(name):
     global _launch
-    from backend_windows import Input, KeyboardEvent
+    from windows_controls import Input, KeyboardEvent
     if name == 'start':
         if time.monotonic() - _launch < 10:
-            return 'Avvio già richiesto'
+            return 'Launch already requested'
         if any(p.info['name'] and p.info['name'].lower()=='eurotrucks2.exe' for p in psutil.process_iter(['name'])):
-            return 'Porta ETS2 in primo piano sul PC'
+            return 'Focus ETS2 on the PC'
         os.startfile('steam://rungameid/227300')
         _launch = time.monotonic()
-        return 'Avvio di ETS2 su Steam'
+        return 'Starting ETS2 on Steam'
     key = KEYS[name]
     if not _keylock.acquire(timeout=.18):
-        raise RuntimeError('Riprova tra un istante')
+        raise RuntimeError('Try again shortly')
     try:
         scan = key & 255
         flags = 8 | (key >> 8)
         vk = user.MapVirtualKeyW(scan | (0xe000 if key>255 else 0), 3)
         if name=='pause':
-            vk=0x13 # VK_PAUSE ha un codice di scansione composto
+            vk=0x13
         if any(user.GetAsyncKeyState(v)&0x8000 for v in (0x10,0x11,0x12,0x5b,0x5c,vk)):
-            raise RuntimeError('Rilascia il tasto o il modificatore e riprova')
+            raise RuntimeError('Release the key or modifier and try again')
         def press(up):
             inp = Input()
             inp.kind = 1
@@ -132,9 +131,9 @@ def command(name):
             else:
                 inp.data.key = KeyboardEvent(0, scan, flags | (2 if up else 0), 0, 0)
             if user.SendInput(1,ctypes.byref(inp),ctypes.sizeof(inp))!=1:
-                raise RuntimeError('Windows non ha accettato il tasto')
+                raise RuntimeError('Windows rejected the key')
         if not foreground():
-            raise RuntimeError('Porta ETS2 in primo piano sul PC')
+            raise RuntimeError('Focus ETS2 on the PC')
         press(False)
         try:
             time.sleep(.48 if name in ('horn','airhorn','lighthorn') else .12)
@@ -179,13 +178,13 @@ class Capture:
         if frame:
             try:
                 if (w,h)!=(frame.content_size.width,frame.content_size.height) or min(w,h)<100:
-                    raise RuntimeError('Aggiornamento risoluzione…')
+                    raise RuntimeError('Updating resolution…')
                 if self.bitmap: self.bitmap.close()
                 self.bitmap=SoftwareBitmap.create_copy_from_surface_async(frame.surface).get()
             finally:
                 frame.close()
         if not self.bitmap:
-            raise RuntimeError('GPS non disponibile. Prova la modalità finestra senza bordi.')
+            raise RuntimeError('GPS unavailable. Try borderless windowed mode.')
         stream=InMemoryRandomAccessStream()
         try:
             encoder=BitmapEncoder.create_async(BitmapEncoder.jpeg_encoder_id,stream).get()
@@ -219,7 +218,7 @@ def _serve():
             continue
         try:
             if foreground()!=hwnd:
-                raise RuntimeError('ETS2 non in primo piano')
+                raise RuntimeError('ETS2 is not in focus')
             if cap and cap.hwnd!=hwnd:
                 cap.close()
                 cap=None
@@ -227,7 +226,7 @@ def _serve():
                 cap=Capture(hwnd)
             data=cap.jpeg(region)
             if foreground()!=hwnd:
-                raise RuntimeError('ETS2 non in primo piano')
+                raise RuntimeError('ETS2 is not in focus')
             future.set_result(data)
         except Exception as exc:
             future.set_exception(exc)
@@ -250,7 +249,7 @@ def gps(args):
             raise ValueError()
     hwnd=foreground()
     if not hwnd:
-        raise RuntimeError('Porta ETS2 in primo piano')
+        raise RuntimeError('Focus ETS2')
     with _lock:
         if not _worker or not _worker.is_alive():
             _worker=threading.Thread(target=_serve,name='GPS',daemon=True)

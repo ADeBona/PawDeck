@@ -14,10 +14,12 @@
 .env*
 **/config.json
 **/secrets.json
-**/timodeck-*.json
+**/pawdeck-*.json
 app/icons/*
-!app/icons/TimoDeck.png
-app/Minecraft/
+!app/icons/PawDeck.png
+app/minecraft-folders.json
+/work/
+/outputs/
 dist/
 .vscode/
 .idea/

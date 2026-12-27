@@ -1,12 +1,7 @@
 #!/usr/bin/env python3
-"""Pannello da tablet: il computer serve la pagina, il tablet la mostra.
-
-Questo file e' la parte comune (rete, PIN). Tutto cio' che dipende dal
-sistema operativo sta in backend_windows.py oppure backend_mac.py.
-"""
+"""PawDeck LAN server for Windows."""
 import hashlib
 import hmac
-import importlib
 import ipaddress
 import json
 import logging
@@ -18,7 +13,10 @@ import sys
 import threading
 import time
 import urllib.parse
-import truck
+import ets2
+import minecraft
+from launchers import ICON_NAMES
+from windows_controls import Backend
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -28,11 +26,11 @@ CONFIG_FILE = ROOT / "config.json"
 SECRETS_FILE = ROOT / "secrets.json"
 DEFAULT_CONFIG = {
     "port": 8787,
-    "name": "TIMO Deck",
+    "name": "PawDeck",
     "theme": "dark", "accentMode": "cover", "color": "#8eefca",
-    "prefer_player": "spotify",      # se suonano piu' programmi, vince questo
-    "sensors_url": "http://127.0.0.1:8085/data.json",  # LibreHardwareMonitor (solo Windows)
-    "hot": {"cpu": 85, "gpu": 83},   # gradi oltre i quali il numero diventa rosso
+    "prefer_player": "spotify",
+    "sensors_url": "http://127.0.0.1:8085/data.json",
+    "hot": {"cpu": 85, "gpu": 83},
 }
 
 log = logging.getLogger("deck")
@@ -40,11 +38,9 @@ log.setLevel(logging.INFO)
 _file = logging.handlers.RotatingFileHandler(ROOT / "deck.log", maxBytes=300_000, backupCount=1, encoding="utf-8")
 _file.setFormatter(logging.Formatter("%(asctime)s %(message)s"))
 log.addHandler(_file)
-if sys.stdout is not None:  # con pythonw non c'e' una finestra in cui scrivere
+if sys.stdout is not None:
     log.addHandler(logging.StreamHandler(sys.stdout))
 
-
-# ---------- configurazione ----------
 
 def load_json(path):
     try:
@@ -52,7 +48,7 @@ def load_json(path):
     except FileNotFoundError:
         return {}
     except ValueError as e:
-        log.error("%s non e' scritto bene: %s", path.name, e)
+        log.error("Invalid JSON in %s (%s)", path.name, e)
         sys.exit(1)
 
 
@@ -75,12 +71,8 @@ if not secret:
     secret = {"pin": f"{secrets.randbelow(10**6):06d}", "token": secrets.token_urlsafe(32)}
     save_json(SECRETS_FILE, secret, 0o600)
 
-backend = importlib.import_module(
-    os.environ.get("DECK_BACKEND") or ("backend_windows" if os.name == "nt" else "backend_mac")
-).Backend(config)
+backend = Backend(config)
 
-
-# ---------- letture periodiche, solo mentre un pannello e' aperto ----------
 
 lock = threading.Lock()
 state = {"media": {"status": "closed"}, "media_at": 0.0, "volume": None, "mixer": [], "stats": []}
@@ -90,7 +82,7 @@ _last_error = {}
 
 
 def guarded(fn, fallback=None):
-    """Un sensore che fallisce non deve fermare gli altri; ogni errore va nel log una volta sola."""
+    """Cache each distinct sensor error without stopping other data sources."""
     name = getattr(fn, "__name__", str(fn))
     try:
         value = fn()
@@ -157,9 +149,8 @@ def customize(body):
 
 
 def snapshot(spotify_only=False):
-    game = guarded(truck.status)
-    import litematica
-    mc = guarded(litematica.status)
+    game = guarded(ets2.status)
+    mc = guarded(minecraft.status)
     with lock:
         media = dict(state.get("spotify",{"status":"closed"}) if spotify_only else state["media"])
         if media["status"] == "playing":
@@ -172,15 +163,22 @@ def snapshot(spotify_only=False):
                 "stats": state["stats"]}
 
 
-# ---------- HTTP ----------
-
 pin_fails = []
 allowed_hosts = {f"localhost:{PORT}", f"127.0.0.1:{PORT}"}
 
 
+WEB = ROOT / "web"
+ASSETS = {"/dashboard.css": "text/css", "/dashboard.js": "text/javascript"}
+
 def page_version():
-    """Cambia quando modifichi deck.html: il tablet se ne accorge e si ricarica da solo."""
-    return hashlib.sha1((ROOT / "deck.html").read_bytes()).hexdigest()[:10]
+    """Invalidate the tablet when any part of the interface is updated."""
+    paths = [WEB / "dashboard.html", *(WEB / url[1:] for url in ASSETS)]
+    stamps = tuple(path.stat().st_mtime_ns for path in paths)
+    if getattr(page_version, "stamps", None) != stamps:
+        page_version.tag = hashlib.sha256(b"\0".join(path.read_bytes() for path in paths)).hexdigest()[:12]
+        page_version.stamps = stamps
+    return page_version.tag
+
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -203,7 +201,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def trusted(self):
-        """Solo rete locale, e solo se la pagina e' stata aperta con l'indirizzo di questo computer."""
+        """Require a LAN client and an explicit, local Host header."""
         ip = ipaddress.ip_address(self.client_address[0])
         return (ip.is_private or ip.is_loopback) and self.headers.get("Host", "") in allowed_hosts
 
@@ -218,20 +216,22 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         global last_seen, spotify_seen
         if not self.trusted():
-            return self.send(403, {"error": "non consentito"})
+            return self.send(403, {"error": "Access denied"})
         url = urllib.parse.urlparse(self.path)
         q = {k: v[0] for k, v in urllib.parse.parse_qs(url.query).items()}
         if url.path == "/":
             if not self.paired():
-                return self.send(200, (ROOT / "pair.html").read_bytes(), "text/html; charset=utf-8")
-            html = (ROOT / "deck.html").read_text("utf-8").replace("__VERSION__", page_version())
+                return self.send(200, (WEB / "pair.html").read_bytes(), "text/html; charset=utf-8")
+            html = (WEB / "dashboard.html").read_text("utf-8").replace("__VERSION__", page_version())
             return self.send(200, html.encode(), "text/html; charset=utf-8")
         if not self.paired():
-            return self.send(401, {"error": "serve il PIN"})
+            return self.send(401, {"error": "Pairing required"})
         try:
+            if url.path in ASSETS:
+                return self.send(200,(WEB / url.path[1:]).read_bytes(),ASSETS[url.path]+"; charset=utf-8")
             if url.path == "/api/state":
                 if q.get("v") != page_version():
-                    return self.send(401, {"error": "pagina da ricaricare"})
+                    return self.send(401, {"error": "Reload required"})
                 was_active, last_seen = active(), time.time()
                 spotify_only=q.get("player")=="spotify"
                 start_player=spotify_only and last_seen-spotify_seen>=5
@@ -239,7 +239,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not was_active or start_player:
                     wake.set()
                 return self.send(200, snapshot(spotify_only))
-            if url.path in {"/icons/"+n+".png" for n in ("Discord","Spotify","Telegram","Brave","Steam","EpicGames","TimoDeck","File","Impostazioni")}:
+            if url.path in {"/icons/"+n+".png" for n in ICON_NAMES}:
                 icon=ROOT / "icons" / url.path.split("/")[-1]
                 return self.send(200,icon.read_bytes(),"image/png",cache="private, max-age=604800")
             if url.path.startswith("/mixicon/"):
@@ -252,66 +252,65 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(200, art[0], art[1], cache="private, max-age=86400")
         except (OSError, ValueError, KeyError) as e:
             log.warning("[GET %s] %s: %s", url.path, type(e).__name__, e)
-            return self.send(502, {"error": "servizio non raggiungibile"})
-        self.send(404, {"error": "non trovato"})
+            return self.send(502, {"error": "Service unavailable"})
+        self.send(404, {"error": "Not found"})
 
     def do_POST(self):
         length = int(self.headers.get("Content-Length") or 0)
         if not 0 <= length <= 4096:
             self.close_connection = True
-            return self.send(413, {"error": "troppo grande"})
+            return self.send(413, {"error": "Request too large"})
         raw = self.rfile.read(length)
-        # L'intestazione X-Deck impedisce ad altri siti di inviare comandi al posto tuo.
+
         if not self.trusted() or self.headers.get("X-Deck") != "1":
-            return self.send(403, {"error": "non consentito"})
+            return self.send(403, {"error": "Access denied"})
         try:
             body = json.loads(raw or b"{}")
         except ValueError:
             body = None
         if not isinstance(body, dict):
-            return self.send(400, {"error": "richiesta non valida"})
+            return self.send(400, {"error": "Invalid request"})
         if self.path == "/api/pair":
             return self.pair(body)
         if not self.paired():
-            return self.send(401, {"error": "serve il PIN"})
+            return self.send(401, {"error": "Pairing required"})
         if self.path == "/api/appearance":
             try:
                 return self.send(200,customize(body))
             except ValueError:
-                return self.send(400,{"error":"Nome o preferenze non validi."})
+                return self.send(400,{"error":"Invalid name or preferences."})
             except OSError:
-                return self.send(500,{"error":"Impossibile salvare le impostazioni."})
+                return self.send(500,{"error":"Unable to save settings."})
         if self.path == "/api/litematica":
-            import litematica
             try:
-                return self.send(200,litematica.setup(body))
+                return self.send(200,minecraft.setup(body))
             except (KeyError,ValueError,TypeError):
-                return self.send(400,{"error":"Istanza o configurazione non valida."})
+                return self.send(400,{"error":"Invalid instance or configuration."})
             except RuntimeError as err:
                 return self.send(409,{"error":str(err)})
             except Exception:
-                return self.send(500,{"error":"Controlla i file di configurazione di Prism."})
+                return self.send(500,{"error":"Check the configured Minecraft folders."})
         if self.path == "/api/gps":
             try:
-                jpeg = truck.gps(body)
+                jpeg = ets2.gps(body)
             except ValueError:
-                return self.send(400,{"error":"Riquadro non valido"})
+                return self.send(400,{"error":"Invalid crop"})
             except RuntimeError as exc:
                 return self.send(409,{"error":str(exc)})
             except Exception as exc:
                 log.warning("[GPS] %s: %s",type(exc).__name__,exc)
-                return self.send(503,{"error":"GPS non disponibile. Prova la modalità finestra senza bordi."})
-            return self.send(200,jpeg,"image/jpeg",extra=(("X-Deck-Lights", str(truck.lights(truck.running()))),)) if jpeg else self.send(204)
+                return self.send(503,{"error":"GPS unavailable. Try borderless windowed mode."})
+            return self.send(200,jpeg,"image/jpeg",extra=(("X-Deck-Lights", str(ets2.lights(ets2.running()))),)) if jpeg else self.send(204)
         if self.path == "/api/library":
             try:
                 return self.send(200,backend.library(body.get("kind"),body.get("offset",0)))
             except RuntimeError as e:
                 return self.send(503,{"error":str(e)})
             except (TypeError,ValueError):
-                return self.send(400,{"error":"Richiesta non valida"})
+                return self.send(400,{"error":"Invalid request"})
         if self.path == "/api/action":
             return self.action(body)
-        self.send(404, {"error": "non trovato"})
+        self.send(404, {"error": "Not found"})
 
     def pair(self, body):
         with lock:
@@ -322,29 +321,28 @@ class Handler(BaseHTTPRequestHandler):
             if not blocked and not good:
                 pin_fails.append(now)
         if blocked:
-            return self.send(429, {"error": "Troppi tentativi. Riprova tra un minuto."})
+            return self.send(429, {"error": "Too many attempts. Try again in a minute."})
         if not good:
-            return self.send(403, {"error": "PIN sbagliato"})
+            return self.send(403, {"error": "Incorrect PIN"})
         cookie = f"deck={secret['token']}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000"
         self.send(200, {"ok": True}, extra=[("Set-Cookie", cookie)])
 
     def action(self, body):
-        """Il backend accetta solo i comandi che conosce: da qui non si puo' eseguire altro."""
+        """Execute only actions supported by the backend."""
         try:
             if body.get("id")=="litematica":
-                import litematica
-                note = litematica.command(str(body.get("value", "")))
+                note = minecraft.command(str(body.get("value", "")))
             else:
                 note = backend.action(str(body.get("id", "")), body.get("value"))
         except KeyError:
-            return self.send(404, {"error": "comando sconosciuto"})
+            return self.send(404, {"error": "Unknown action"})
         except (TypeError, ValueError):
-            return self.send(400, {"error": "valore non valido"})
-        except RuntimeError as e:  # messaggi pensati per chi usa il pannello
+            return self.send(400, {"error": "Invalid value"})
+        except RuntimeError as e:
             return self.send(500, {"error": str(e)})
         except Exception as e:
-            log.warning("[azione %s] %s: %s", body.get("id"), type(e).__name__, e)
-            return self.send(500, {"error": "Comando non riuscito"})
+            log.warning("[action %s] %s: %s", body.get("id"), type(e).__name__, e)
+            return self.send(500, {"error": "Action failed"})
         wake.set()
         reply={"ok":True,"note":note}
         if body.get("id") in ("dc_mute","dc_deaf"):
@@ -358,12 +356,12 @@ class Handler(BaseHTTPRequestHandler):
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
-    # Su Windows questa opzione permetterebbe a due copie di usare la stessa porta.
+
     allow_reuse_address = os.name != "nt"
 
 
 def lan_ip():
-    """Indirizzo sulla rete di casa. connect() su UDP non invia niente: sceglie solo la scheda di rete."""
+    """Select the local route without transmitting UDP data."""
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         try:
             s.connect(("192.0.2.1", 9))
@@ -375,7 +373,7 @@ def lan_ip():
 
 
 def lan_loop():
-    """All'avvio il Wi-Fi puo' non essere pronto, e l'indirizzo puo' cambiare: si adegua da solo."""
+    """Rebind when the network interface changes."""
     current, server = None, None
     while True:
         ip = lan_ip()
@@ -383,7 +381,7 @@ def lan_loop():
             try:
                 new = Server((ip, PORT), Handler)
             except OSError as e:
-                log.warning("[rete] %s: %s", ip, e)
+                log.warning("[network] %s: %s", ip, e)
             else:
                 if server:
                     allowed_hosts.discard(f"{current}:{PORT}")
@@ -392,7 +390,7 @@ def lan_loop():
                 current, server = ip, new
                 allowed_hosts.add(f"{ip}:{PORT}")
                 threading.Thread(target=server.serve_forever, daemon=True).start()
-                log.info("Sul tablet apri: http://%s:%s   ", ip, PORT)
+                log.info("Open this address on the tablet http://%s:%s", ip, PORT)
         time.sleep(10)
 
 
@@ -400,7 +398,7 @@ def main():
     try:
         local = Server(("127.0.0.1", PORT), Handler)
     except OSError:
-        log.error("La porta %s e' gia' usata: il pannello e' forse gia' avviato.", PORT)
+        log.error("Port %s is already in use. Check if PawDeck is already running.", PORT)
         return 1
     for target in (media_loop, stats_loop, lan_loop):
         threading.Thread(target=target, daemon=True).start()

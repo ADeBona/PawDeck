@@ -1,49 +1,67 @@
-# TIMO Deck
+<div align="center">
 
-Controlla Windows dal browser del tablet, sulla rete di casa. Puoi regolare il volume delle singole app, gestire Spotify e Discord e tenere i comandi di gioco sul secondo schermo.
+# PawDeck
 
-**[Guarda le anteprime](https://milktimo6.github.io/TIMO-Deck/)** · **[Scarica TIMO Deck per Windows](https://github.com/milktimo6/TIMO-Deck/releases/latest/download/TIMO-Deck-Windows.zip)** · [Guida e compatibilità](guide/CONFIGURAZIONE.md)
+**Turn a spare tablet into a touch control panel for your Windows PC.**
 
-![Home scura di TIMO Deck con dati dimostrativi](docs/assets/home.png)
+[Download for Windows](https://github.com/milktimo6/PawDeck/releases/latest/download/PawDeck-Windows.zip) · [Explore the gallery](https://milktimo6.github.io/PawDeck/) · [Setup](guides/setup.md) · [Controls](guides/controls.md) · [Customize](guides/customize.md)
 
-## Inizia
+[![PawDeck home screen with the Windows mixer, Discord and music controls](docs/assets/home.png)](https://milktimo6.github.io/PawDeck/)
 
-1. Sul PC Windows 10 o 11 a 64 bit installa [Python 3.14 o 3.13](https://www.python.org/downloads/windows/) con il launcher Python. Estrai lo ZIP della release in una cartella personale.
-2. Esegui **Avvia.bat**. Al primo avvio viene creato un ambiente Python locale e vengono scaricate le dipendenze. Lascia aperta la finestra. Se Windows chiede di consentire le connessioni, scegli solo le reti private.
-3. Collega il tablet alla stessa rete privata del PC. Apri nel browser l’indirizzo indicato dalla finestra e inserisci il PIN mostrato da **Mostra-PIN.bat**.
-4. Tocca il gatto in alto a sinistra per scegliere nome, tema e colore. Le preferenze si sincronizzano sui dispositivi abbinati.
+</div>
 
-Per l’avvio silenzioso a ogni accesso a Windows esegui **Avvio-automatico.bat** dopo il primo avvio riuscito.
+Leave your game on the main screen. Reach over to your tablet to turn down a browser, mute your Discord mic or change the music. PawDeck runs on your PC and serves a touch interface to paired browsers over your local network. You can use an older Android tablet in landscape with no companion app or PawDeck account.
 
-## Pannelli
+## Start in three steps
 
-| Pannello | Cosa puoi fare |
+1. **On your PC**, install [64-bit Python 3.13 or 3.14](https://www.python.org/downloads/windows/) on Windows 10 or 11. Extract the [Windows release ZIP](https://github.com/milktimo6/PawDeck/releases/latest/download/PawDeck-Windows.zip) to a writable folder.
+2. **Run `Start-PawDeck.bat`.** The first start downloads Python dependencies and collects local app icons. Keep the window open. Allow connections only on your trusted private network.
+3. **On the tablet**, enter the address printed by PawDeck in a modern browser. Run `Show-PIN.bat` on the PC and enter the six-digit PIN on the tablet. Use `Enable-Startup.bat` if you want PawDeck to run at sign-in.
+
+The Windows release includes both optional game integrations. GitHub’s source archives require [building them separately](guides/customize.md#build-the-optional-integrations). Home works without either game.
+
+> [!IMPORTANT]
+> Use PawDeck only on a trusted LAN. Traffic uses unencrypted HTTP. Keep the PIN and local files private. Never forward the port to the internet. The [public website](https://milktimo6.github.io/PawDeck/) shows sample data. Your controls are served by your own PC.
+
+## What you can control
+
+| Panel | What you can do | What you need |
+| --- | --- | --- |
+| [Home](guides/controls.md#home) | Launch, restore or focus apps. Hold a tile to minimize or close. Mix Windows and per-app audio, tap icons to mute and view performance graphs. | Installed Windows apps. Some readings need compatible sensors. |
+| [Discord](guides/controls.md#discord) | Toggle mute and deafen without bringing Discord forward. See status when Windows can read it. | Discord desktop and two global shortcuts. |
+| [Spotify](guides/controls.md#spotify) | Play, pause, skip, shuffle, repeat and browse available playlists and albums. Open the full-width landscape player. | Spotify desktop. Exposed media controls vary by player. |
+| [ETS2](guides/controls.md#euro-truck-simulator-2) | Display your GPS crop and use 47 driving, cabin and camera controls. Read eight indicators, including switches operated with the wheel. | The focused game. The optional SCS plugin supplies live indicators. |
+| [Minecraft Java](guides/controls.md#minecraft-java) | Use 25 Litematica actions, including Easy Place, Auto Pick, layers, schematics and rendering. | Compatible Litematica and MaLiLib. The optional Fabric mod supplies live indicators. |
+| [Appearance](guides/controls.md#appearance) | Tap the cat to rename your deck, switch themes or choose album colors or one of eight fixed accents. | Settings sync across paired browsers. |
+
+**Prism Launcher is optional.** PawDeck looks for the standard Minecraft Java directory and supported Prism instances. You can [register game folders from other launchers](guides/controls.md#minecraft-java) on the PC. Automatic switching depends on Java running from a recognized directory. When the game closes, PawDeck returns to Home or the other running game.
+
+<table>
+<tr><td width="50%"><img alt="Spotify landscape player" src="docs/assets/music.png"><br><b>Spotify</b></td><td width="50%"><img alt="ETS2 controls and sample route" src="docs/assets/truck.png"><br><b>Euro Truck Simulator 2</b></td></tr>
+<tr><td><img alt="Minecraft Java Litematica controls" src="docs/assets/minecraft.png"><br><b>Minecraft Java</b></td><td><img alt="PawDeck theme and name settings" src="docs/assets/settings.png"><br><b>Appearance</b></td></tr>
+</table>
+
+Screenshots use a simulated session, including the music artwork, readings and GPS route. [View all six previews at full size](https://milktimo6.github.io/PawDeck/).
+
+## Make it yours
+
+Change `QUICK_LAUNCH` in [app/launchers.py](app/launchers.py) to reorder or hide tiles. The [customization guide](guides/customize.md) shows how to add a Windows app, edit the layout, extend a game panel and test your work. You can also give a coding assistant a prompt like this in your local copy.
+
+> Remove the performance graphs from Home and give the extra space to the mixer. Stop polling unused sensors. Keep both game panels and Discord working. Check the layout at 800 × 480 and 1024 × 600 in both themes.
+
+[Try the prompt picker](https://milktimo6.github.io/PawDeck/#customize) · [More examples for adding and removing features](guides/customize.md#example-prompts)
+
+## Find your way around
+
+| Directory | Contents |
 | --- | --- |
-| Home | Apri le app, richiama la finestra attiva e tieni premuta un’icona per ridurre o chiudere. Controlla mixer, voce Discord e prestazioni. |
-| Spotify | Usa il lettore orizzontale, cambia brano, attiva shuffle o ripeti. Tocca la copertina per sfogliare la libreria del client desktop compatibile. |
-| Euro Truck Simulator 2 | Inquadra il GPS di gioco, usa 47 comandi e leggi otto segnali del camion con il plugin SCS opzionale. |
-| Minecraft | Apri Prism Launcher e richiama 25 azioni Litematica. La mod Fabric opzionale legge Easy Place e Pick Block anche dopo una modifica da tastiera. |
+| [app](app/) | Windows host, launcher definitions, native icons and game controls |
+| [app/web](app/web/) | Pairing screen, dashboard markup, styles and behavior |
+| [integrations](integrations/) | Source and build scripts for the ETS2 plugin and Fabric client mod |
+| [guides](guides/) | [Installation & maintenance](guides/setup.md), [controls](guides/controls.md) and [customization](guides/customize.md) |
+| [tools](tools/) and [tests](tests/) | Local icon extraction, packaging and Windows tests |
+| [docs](docs/) | Public GitHub Pages gallery and static previews |
 
-Il pannello passa al gioco rilevato e ritorna alla Home quando chiudi l’ultimo gioco. Alt+Tab sospende i tasti e la cattura. Puoi comunque scegliere manualmente un altro pannello.
+For help, start with [troubleshooting](guides/setup.md#troubleshooting). When [reporting an issue](https://github.com/milktimo6/PawDeck/issues), include your Windows version, browser, release and steps to reproduce it. Remove personal information from screenshots and logs.
 
-| Minecraft e Litematica | Euro Truck Simulator 2 |
-| --- | --- |
-| ![Comandi di costruzione](docs/assets/minecraft.png) | ![Comandi del camion](docs/assets/truck.png) |
-
-Le schermate usano dati dimostrativi. Le integrazioni dipendono dalle versioni e dalle impostazioni delle applicazioni. Consulta [le istruzioni per le app e i giochi](guide/CONFIGURAZIONE.md).
-
-## Rete e dati
-
-Il server usa HTTP sulla porta 8787. Usalo soltanto su una rete privata fidata. Chi dispone di una sessione abbinata può controllare il PC e, con ETS2 in primo piano, vedere l’immagine del navigatore e la finestra di calibrazione. Non inoltrare la porta sul router. [Dati locali e revoca delle sessioni](guide/CONFIGURAZIONE.md#dati-locali).
-
-## Sviluppo
-
-- **app/** contiene il server Python, le integrazioni Windows e l’interfaccia HTML, CSS e JavaScript.
-- **integrations/** contiene i sorgenti del plugin SCS e della mod Fabric. I binari sono nello ZIP della release.
-- **tools/** raccoglie gli strumenti di installazione e compilazione.
-- **tests/** contiene i test per Windows. Dalla radice del progetto esegui `.venv\Scripts\python.exe -m unittest discover -s tests`.
-- **docs/** contiene il sito statico GitHub Pages e le immagini dimostrative.
-
-Per avviare il codice sorgente usa **Avvia.bat**. Per compilare i componenti opzionali segui la [guida alle integrazioni](guide/CONFIGURAZIONE.md#compilazione).
-
-Progetto indipendente. I nomi e i marchi delle applicazioni appartengono ai rispettivi titolari. Le icone delle app vengono lette localmente dal PC durante la configurazione.
+PawDeck is an independent project. Third-party apps and games belong to their respective owners. The SCS integration includes its [SDK license notice](integrations/ets2/SCS-license.txt).

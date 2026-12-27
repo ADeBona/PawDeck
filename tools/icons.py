@@ -7,7 +7,7 @@ import sys
 
 app = Path(__file__).resolve().parents[1]/'app'
 sys.path.insert(0,str(app))
-import native_icons as ni
+import windows_icons as ni
 
 def store_assets(family,asset):
     kernel=c.windll.kernel32
@@ -48,11 +48,11 @@ def main():
         'Spotify':[*store_assets('SpotifyAB.SpotifyMusic_zpdnekdrzrea0','Square44x44Logo.targetsize-96_altform-unplated.png'),roaming/'Spotify/Spotify.exe'],
         'Telegram':[*store_assets('TelegramMessengerLLP.TelegramDesktop_t4vj0pshhgkwm','logo44/logo44.targetsize-96_altform-unplated.png'),roaming/'Telegram Desktop/Telegram.exe'],
         'Discord':[local/'Discord/app.ico',*sorted((local/'Discord').glob('app-*/Discord.exe'),reverse=True)],
-        'Impostazioni':[windows/'ImmersiveControlPanel/Images/logo.targetsize-96_altform-unplated.png',windows/'ImmersiveControlPanel/SystemSettings.exe'],
+        'Settings':[windows/'ImmersiveControlPanel/Images/logo.targetsize-96_altform-unplated.png',windows/'ImmersiveControlPanel/SystemSettings.exe'],
         'Brave':[p/'BraveSoftware/Brave-Browser/Application/brave.exe' for p in (program,local)],
         'Steam':[x86/'Steam/steam.exe'],
         'EpicGames':[local/'Epic Games/Launcher/EpicGamesLauncher.exe',x86/'Epic Games/Launcher/Portal/Binaries/Win64/EpicGamesLauncher.exe'],
-        'File':[windows/'explorer.exe']
+        'Files':[windows/'explorer.exe']
     }
     for name,paths in apps.items():
         dest=app/'icons'/(name+'.png')
@@ -63,7 +63,7 @@ def main():
                 dest.write_bytes(icon)
                 break
         else:
-            print('Icona non trovata:',name)
-            if not dest.exists():dest.write_bytes((app/'icons/TimoDeck.png').read_bytes())
+            print('App icon unavailable:',name)
+            if not dest.exists():dest.write_bytes((app/'icons/PawDeck.png').read_bytes())
 
 if __name__=='__main__':main()
