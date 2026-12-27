@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TIMO Deck — Controlla Windows dal tablet</title>
+<meta name="description" content="Un pannello locale per Windows. Usa il tablet per il mixer audio, Spotify, Discord, Euro Truck Simulator 2 e Minecraft.">
+<link rel="icon" href="assets/mark.png"><link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header><a class="brand" href="#"><img alt="" src="assets/mark.png">TIMO Deck</a>
+<nav><a href="#inizia">Installazione</a><a href="https://github.com/milktimo6/TIMO-Deck/blob/main/guide/CONFIGURAZIONE.md">Guida</a><a class="git" href="https://github.com/milktimo6/TIMO-Deck">GitHub ↗</a></nav></header>
+<main>
+<section class="hero">
+<div class="copy">
+<p class="tag"><i></i> Windows 10 e 11 · Rete locale</p>
+<h1>Controlla il PC<br><em>dal tablet.</em></h1>
+<p class="lead">Regola il mixer, silenzia Discord e cambia brano senza uscire dal gioco. Usa il navigatore di ETS2 o i comandi di Litematica sul secondo schermo.</p>
+<a class="download" href="https://github.com/milktimo6/TIMO-Deck/releases/latest/download/TIMO-Deck-Windows.zip"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Scarica per Windows</a>
+<p class="note">Python 3.13 o 3.14 · 64 bit</p>
+</div>
+<figure>
+<div id="frame"><img id="preview" alt="Home di TIMO Deck" width="1024" height="600" src="assets/home.png"></div>
+<div class="switch" role="group" aria-label="Anteprime del pannello">
+<button aria-pressed="true" data-page="home">Home</button><button aria-pressed="false" data-page="music">Spotify</button><button aria-pressed="false" data-page="truck">ETS2</button><button aria-pressed="false" data-page="minecraft">Minecraft</button><button aria-pressed="false" data-page="light">Tema chiaro</button><button aria-pressed="false" data-page="settings">Impostazioni</button>
+</div>
+<figcaption id="caption" aria-live="polite">Anteprima con dati dimostrativi. Seleziona un pannello per esplorarlo.</figcaption>
+</figure>
+</section>
+<section id="inizia">
+<h2>Primo avvio</h2>
+<div class="steps">
+<article><b>01</b><h3>Prepara Windows</h3><p>Installa <a href="https://www.python.org/downloads/windows/">Python</a> a 64 bit, estrai lo ZIP e apri <strong>Avvia.bat</strong>. La prima installazione scarica i componenti necessari.</p></article>
+<article><b>02</b><h3>Abbina il tablet</h3><p>Collegati alla stessa rete privata. Apri nel browser l’indirizzo indicato sul PC e usa il codice di <strong>Mostra-PIN.bat</strong>.</p></article>
+<article><b>03</b><h3>Scegli il tuo stile</h3><p>Tocca il gatto per cambiare nome, tema e colore. Per configurare i giochi e le spie segui la <a href="https://github.com/milktimo6/TIMO-Deck/blob/main/guide/CONFIGURAZIONE.md">guida alle integrazioni</a>.</p></article>
+</div>
+</section>
+</main>
+<footer><span>TIMO Deck · Progetto indipendente</span><a href="https://github.com/milktimo6/TIMO-Deck/releases">Versioni e download ↗</a></footer>
+<script src="site.js"></script>
+</body></html>

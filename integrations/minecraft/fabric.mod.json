@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "timodeck",
+  "version": "1.0.0",
+  "name": "TIMO Deck Indicators",
+  "description": "Reports Easy Place and Pick Block state to the local TIMO Deck panel.",
+  "environment": "client",
+  "entrypoints": {"client": ["deck.timo.TimoClient"]},
+  "depends": {"fabricloader": ">=0.15.0", "java": ">=17"},
+  "suggests": {"litematica": "*", "malilib": "*"}
+}

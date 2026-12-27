@@ -1,0 +1,334 @@
+"""Tasti Litematica per l'istanza Prism in primo piano. Nessun input libero."""
+import ctypes as C
+import json
+import os
+from pathlib import Path
+import tempfile
+import threading
+import time
+import zipfile
+
+import psutil
+
+PRISM = Path.home() / "Documents" / "PrismLauncher"
+ROOT = PRISM / "instances"
+U = C.windll.user32
+U.GetForegroundWindow.restype = C.c_void_p
+_lock = threading.Lock()
+_input = threading.Lock()
+
+# (scorciatoia predefinita Litematica 26.3, proposta se il tasto è libero)
+KEYS = {
+    'easyPlaceToggle': ('','M,E'), 'pickBlockToggle': ('M,MOUSE_MIDDLE','M,B'),
+    'layerModePrevious': ('M,PAGE_DOWN',''), 'layerModeNext': ('M,PAGE_UP',''),
+    'layerPrevious': ('PAGE_DOWN',''), 'layerNext': ('PAGE_UP',''), 'layerSetHere': ('','M,H'),
+    'openGuiMainMenu': ('M',''), 'openGuiLoadedSchematics': ('','M,K'),
+    'openGuiSchematicPlacements': ('M,P',''), 'openGuiPlacementSettings': ('KP_MINUS',''),
+    'openGuiMaterialList': ('M,L',''), 'openGuiSchematicVerifier': ('M,V',''),
+    'openGuiSelectionManager': ('M,S',''), 'openGuiAreaSettings': ('KP_MULTIPLY',''),
+    'openGuiSettings': ('M,C',''),
+    'toggleAllRendering': ('M,R',''), 'toggleSchematicRendering': ('M,G',''),
+    'toggleOverlayRendering': ('','M,O'), 'toggleTranslucentRendering': ('','M,U'),
+    'togglePlacementBoxesRendering': ('','M,J'), 'toggleAreaSelectionBoxesRendering': ('','M,N'),
+    'toolEnabledToggle': ('M,T',''), 'togglePlacementRestriction': ('','M,Y'),
+    'toggleInfoOverlayRendering': ('','M,I'),
+}
+CODES = {key: i+n for i,letters in [(2,'1234567890'),(16,'QWERTYUIOP'),(30,'ASDFGHJKL'),(44,'ZXCVBNM')]
+         for n,key in enumerate(letters)}
+CODES.update(PAGE_UP=0x149,PAGE_DOWN=0x151,UP=0x148,DOWN=0x150,LEFT=0x14b,RIGHT=0x14d,
+             KP_MINUS=0x4a,KP_MULTIPLY=0x37,KP_ADD=0x4e,KP_SUBTRACT=0x4a,KP_PLUS=0x4e,
+             KP_DIVIDE=0x135,LEFT_SHIFT=42,RIGHT_SHIFT=54,LEFT_CONTROL=29,RIGHT_CONTROL=0x11d,
+             COMMA=51,PERIOD=52,MINUS=12,EQUAL=13,LEFT_BRACKET=26,RIGHT_BRACKET=27,
+             HOME=0x147,END=0x14f,INSERT=0x152,APOSTROPHE=40,SEMICOLON=39,GRAVE_ACCENT=41)
+CODES.update({'KP_'+str(i):scan for i,scan in enumerate((82,79,80,81,75,76,77,71,72,73))})
+CODES.update({'F'+str(i):58+i for i in range(1,11)})
+CODES.update(F11=87,F12=88)
+VKEY = {'MOUSE_MIDDLE':4}
+_MIDDLE = 'MOUSE_MIDDLE'
+
+def _keys(obj):
+    s=obj.get('keys','') if isinstance(obj,dict) else obj
+    if not isinstance(s,str): return ''
+    s=s.upper().replace(' ','')
+    return '' if s=='NONE' else s
+
+def _combo(text):
+    parts=text.split(',')
+    if text in ('M,MOUSE_MIDDLE','MOUSE_MIDDLE'): return parts
+    if len(parts)>3 or len(set(parts))!=len(parts) or not all(p in CODES for p in parts):
+        return []
+    if any('CONTROL' in p for p in parts) and len(parts)>1 and parts[-1] in ('F4','ESCAPE','F10','F11'):
+        return []
+    if parts[-1].endswith(('_CONTROL','_SHIFT')):return []
+    return parts
+
+def _folders():
+    if not ROOT.is_dir():return []
+    folders=[]
+    for parent in ROOT.iterdir():
+        if not parent.is_dir() or parent.is_symlink() or parent.is_junction():continue
+        if not (parent/'instance.cfg').is_file():continue
+        for name in ('minecraft','.minecraft'):
+            folder=parent/name
+            if folder.is_dir() and folder.resolve().parent==parent.resolve() and not folder.is_symlink():
+                folders.append(folder.resolve())
+                break
+    return sorted(folders,key=lambda p:p.parent.name.lower())
+
+def _mods(folder):
+    mods=folder/'mods'
+    found=set()
+    if not mods.is_dir():return found
+    for p in mods.glob('*.jar'):
+        if not any(x in p.name.lower() for x in ('litematica','malilib','timodeck')): continue
+        try:
+            with zipfile.ZipFile(p) as z:
+                if z.getinfo('fabric.mod.json').file_size<262144:
+                    found.add(json.loads(z.read('fabric.mod.json')).get('id'))
+        except (KeyError,ValueError,OSError,zipfile.BadZipFile,TypeError,AttributeError):continue
+    return found
+
+def _config(folder):
+    cfg=folder/'config'/'litematica.json'
+    if cfg.resolve()!=cfg or cfg.is_symlink():
+        raise RuntimeError('Percorso di configurazione non standard.')
+    if cfg.is_file() and cfg.stat().st_size>2000000:
+        raise RuntimeError('Configurazione troppo grande.')
+    data=cfg.read_bytes() if cfg.exists() else None
+    obj=json.loads(data.decode('utf-8-sig')) if data is not None else {}
+    if not isinstance(obj,dict) or not isinstance(obj.get('Hotkeys',{}),dict):
+        raise ValueError()
+    return cfg,data,obj
+
+def _bindings(obj):
+    hk=obj.get('Hotkeys',{})
+    return {key:_keys(hk.get(key,pair[0])) for key,pair in KEYS.items()}
+
+def _use(folder):
+    options=folder/'options.txt'
+    if options.is_file():
+        for line in options.read_text('utf8',errors='ignore').splitlines():
+            if line.startswith('key_key.use:') and line.strip()!='key_key.use:key.mouse.right':
+                return ''
+    return 'MOUSE_RIGHT'
+
+def _missing(obj,folder):
+    hk=obj.get('Hotkeys',{})
+    current=_bindings(obj)
+    used={_keys(k) for k in hk.values()} | set(current.values()) | {'M,A','M,C','M,S','M,T'}
+    result={}
+    for key,(default,proposal) in KEYS.items():
+        if current[key]:continue
+        for new in (proposal,default):
+            if new and new not in used:
+                result[key]=new
+                used.add(new)
+                break
+    if not _keys(hk.get('pickBlockLast')) and _use(folder):
+        result['pickBlockLast']='MOUSE_RIGHT'
+    return result
+
+def _instance(proc):
+    try:
+        if proc.name().lower() not in ('java.exe','javaw.exe','java','javaw'):return None
+        folder=Path(proc.cwd()).resolve()
+        if folder.name not in ('minecraft','.minecraft') or folder.parent.parent!=ROOT.resolve():return None
+        if not (folder.parent/'instance.cfg').is_file():return None
+        return folder
+    except (OSError,psutil.Error):return None
+
+def _active():
+    hwnd=U.GetForegroundWindow()
+    if not hwnd or U.IsIconic(C.c_void_p(hwnd)):return None
+    name=C.create_unicode_buffer(128)
+    U.GetClassNameW(C.c_void_p(hwnd),name,len(name))
+    if not name.value.startswith('GLFW'):return None
+    pid=C.c_ulong()
+    U.GetWindowThreadProcessId(C.c_void_p(hwnd),C.byref(pid))
+    try:folder=_instance(psutil.Process(pid.value))
+    except psutil.Error:return None
+    return (hwnd,folder) if folder else None
+
+def _busy(folder):
+    for proc in psutil.process_iter(['name']):
+        if (proc.info['name'] or '').lower() in ('javaw.exe','java.exe','java','javaw'):
+            try:
+                if Path(proc.cwd()).resolve()==folder:return True
+            except psutil.NoSuchProcess:continue
+            except (OSError,psutil.AccessDenied):
+                raise RuntimeError('Impossibile verificare se Minecraft è chiuso.')
+    return False
+
+def _save(cfg,original,obj):
+    data=(json.dumps(obj,ensure_ascii=False,indent=2)+'\n').encode('utf-8')
+    cfg.parent.mkdir(exist_ok=True)
+    if original is not None:
+        bak=cfg.with_name('litematica.timo-'+str(time.time_ns())+'.bak')
+        with bak.open('xb') as f:f.write(original)
+    with tempfile.NamedTemporaryFile(dir=cfg.parent,delete=False) as f:
+        tmp=Path(f.name)
+        f.write(data)
+    try:
+        if (cfg.read_bytes() if cfg.exists() else None)!=original:
+            raise RuntimeError('Configurazione cambiata. Riapri la schermata.')
+        os.replace(tmp,cfg)
+    finally:
+        if tmp.exists():tmp.unlink()
+
+def setup(body):
+    with _lock:
+        rows=[]
+        for folder in _folders():
+            mods=_mods(folder)
+            ready={'litematica','malilib'}<=mods
+            row={'name':folder.parent.name,'missing':[m for m in ['litematica','malilib'] if m not in mods]}
+            rows.append(row)
+            if not ready:continue
+            try:
+                cfg,original,obj=_config(folder)
+                changes=_missing(obj,folder)
+            except (ValueError,RuntimeError,OSError):
+                row['error']='Controlla il file litematica.json'
+                continue
+            row.update(changes=changes,busy=_busy(folder),bridge='timodeck' in mods,
+                       canBridge=BRIDGE.is_file() and 'timodeck' not in mods)
+            if body.get('apply')!=row['name']:continue
+            if row['busy']:raise RuntimeError('Chiudi questa istanza di Minecraft prima di configurare i tasti.')
+            if body.get('installBridge') is True:
+                if not row['canBridge']:raise ValueError()
+                _install_bridge(folder)
+                return {'ok':True,'bridge':True}
+            if not changes or changes!=body.get('preview'):
+                raise RuntimeError('I tasti sono cambiati. Riapri la configurazione.')
+            hk=obj.setdefault('Hotkeys',{})
+            for key,combo in changes.items():
+                entry=hk.get(key)
+                if isinstance(entry,dict):entry['keys']=combo
+                else:hk[key]={'keys':combo}
+            _save(cfg,original,obj)
+            return {'ok':True,'count':len(changes)}
+        if 'apply' in body:raise ValueError()
+        return {'instances':rows}
+
+_running_lock = threading.Lock()
+_last_check = 0.0
+_games = []
+BRIDGE = Path(__file__).resolve().parent/'Minecraft'/'timodeck.jar'
+
+def games():
+    """Prism usa la cartella dell'istanza come directory di lavoro di Java."""
+    global _games, _last_check
+    now=time.monotonic()
+    with _running_lock:
+        if now-_last_check>.72:
+            found=[]
+            for p in psutil.process_iter(['name']):
+                if (p.info['name'] or '').lower() not in ('java.exe','javaw.exe','java','javaw'):continue
+                folder=_instance(p)
+                if folder: found.append((p,folder))
+            _last_check=now
+            _games=found
+        return _games[:]
+
+def _indicators(proc,folder):
+    state=folder/'config'/('timodeck-'+str(proc.pid)+'.json')
+    try:
+        info=state.stat()
+        if info.st_size>128 or info.st_mtime+1<proc.create_time():return None
+        values=json.loads(state.read_bytes())
+        if all(type(values[k]) is bool for k in ('easy','pick')):
+            return {'easy':values['easy'],'pick':values['pick']}
+    except (OSError,ValueError,TypeError,KeyError,psutil.Error):
+        pass
+    return None
+
+def _install_bridge(folder):
+    directory=folder/'mods'
+    jar=directory/'timodeck.jar'
+    if directory.resolve()!=directory or not BRIDGE.is_file() or jar.is_symlink():
+        raise RuntimeError('Controlla la cartella mods e il file timodeck.jar.')
+    if jar.exists():raise RuntimeError('timodeck.jar è già presente.')
+    content=BRIDGE.read_bytes()
+    with jar.open('xb') as f:f.write(content)
+
+def status():
+    target=_active()
+    found=games()
+    result={'running':bool(found or target),'focus':bool(target),
+            'prism':(PRISM/'prismlauncher.exe').is_file(),'ready':False}
+    if not result['running']:return result
+    folder=target[1] if target else found[0][1]
+    result['name']=folder.parent.name
+    for p,path in found:
+        if folder==path:
+            result['indicators']=_indicators(p,folder)
+            break
+    if not target:return result
+    mods=_mods(folder)
+    if not {'litematica','malilib'}<=mods:return result
+    try:
+        _,_,obj=_config(folder)
+        binds=_bindings(obj)
+        result.update(ready=True,bridge='timodeck' in mods,keys={n:k for n,k in binds.items() if _combo(k)},
+                      auto=bool(_keys(obj.get('Hotkeys',{}).get('pickBlockLast'))=='MOUSE_RIGHT' and _use(folder)))
+    except (ValueError,OSError,RuntimeError):result['error']='Controlla la configurazione Litematica'
+    return result
+
+
+def _send(hwnd,keys):
+    from backend_windows import Input, KeyboardEvent
+    class Mouse(C.Structure):
+        _fields_=[('dx',C.c_long),('dy',C.c_long),('data',C.c_ulong),('flags',C.c_ulong),
+                  ('time',C.c_ulong),('info',C.c_size_t)]
+    def emit(k,up):
+        inp=Input()
+        if k==_MIDDLE:
+            mouse=Mouse(0,0,0,0x40 if up else 0x20,0,0)
+            C.memmove(C.byref(inp.data),C.byref(mouse),C.sizeof(mouse))
+        else:
+            sc=CODES[k]
+            inp.kind=1
+            inp.data.key=KeyboardEvent(0,sc&255,8|(sc>>8)|(2 if up else 0),0,0)
+        if U.SendInput(1,C.byref(inp),C.sizeof(inp))!=1:
+            raise RuntimeError('Windows non ha accettato il tasto.')
+    vks=[0x10,0x11,0x12,0x5b,0x5c]
+    for k in keys:
+        if k==_MIDDLE:vks.append(4)
+        else:
+            sc=CODES[k]
+            vks.append(U.MapVirtualKeyW((sc&255)|(0xe000 if sc>255 else 0),3))
+    if any(U.GetAsyncKeyState(v)&0x8000 for v in vks):
+        raise RuntimeError('Rilascia i tasti già premuti e riprova.')
+    held=[]
+    try:
+        for k in keys:
+            if hwnd!=U.GetForegroundWindow():raise RuntimeError('Minecraft non è più in primo piano.')
+            emit(k,False)
+            held.append(k)
+        time.sleep(.075)
+    finally:
+        failed=False
+        for k in reversed(held):
+            try:emit(k,True)
+            except RuntimeError:failed=True
+        if failed:raise RuntimeError('Verifica i tasti sul PC.')
+
+def command(name):
+    if name=='prism':
+        launcher=PRISM/'prismlauncher.exe'
+        if not launcher.is_file():raise RuntimeError('Prism Launcher non trovato.')
+        os.startfile(str(launcher),cwd=str(PRISM))
+        return 'Apro Prism Launcher'
+    if name not in KEYS:raise KeyError(name)
+    if not _input.acquire(timeout=.18):raise RuntimeError('Riprova tra un istante.')
+    try:
+        target=_active()
+        if not target:raise RuntimeError('Porta Minecraft in primo piano.')
+        hwnd,folder=target
+        if not {'litematica','malilib'}<=_mods(folder):raise RuntimeError('Servono Litematica e MaLiLib.')
+        _,_,obj=_config(folder)
+        keys=_combo(_bindings(obj)[name])
+        if not keys:raise RuntimeError('Configura questo tasto in Litematica.')
+        _send(hwnd,keys)
+    finally:
+        _input.release()
