@@ -12,6 +12,7 @@ import sys
 import threading
 import time
 import urllib.parse
+import webbrowser
 import ets2
 import minecraft
 from launchers import ICON_NAMES
@@ -20,6 +21,11 @@ from windows_controls import Backend
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+try:
+    import segno
+except ImportError:  # An older environment still works, without the QR code.
+    segno = None
 
 ROOT = Path(__file__).resolve().parent
 CONFIG_FILE = ROOT / "config.json"
@@ -67,7 +73,8 @@ save_json(CONFIG_FILE, config)
 PORT = int(config["port"])
 
 secret = load_json(SECRETS_FILE)
-if not secret:
+first_start = not secret
+if first_start:
     secret = {"pin": f"{secrets.randbelow(10**6):06d}", "token": secrets.token_urlsafe(32)}
     save_json(SECRETS_FILE, secret, 0o600)
 
@@ -165,6 +172,7 @@ def snapshot(spotify_only=False):
 
 pin_fails = []
 allowed_hosts = {f"localhost:{PORT}", f"127.0.0.1:{PORT}"}
+lan_servers = {}
 
 
 WEB = ROOT / "web"
@@ -179,6 +187,19 @@ def page_version():
         page_version.stamps = stamps
     return page_version.tag
 
+
+
+def connect_page():
+    """Show the address, the PIN and a QR code that holds both. Only this PC can open the page."""
+    codes = []
+    for ip in list(lan_servers):
+        address = f"http://{ip}:{PORT}/"
+        code = segno.make(f"{address}#pin={secret['pin']}", error="m", micro=False).svg_inline(omitsize=True) if segno else ""
+        codes.append(f"<figure>{code}<figcaption>{address}</figcaption></figure>")
+    waiting = "<p>Connect this PC to your network. Its address appears here.</p>"
+    hint = "This PC is on more than one network. If a code does not open, try the next one." if len(codes) > 1 else ""
+    html = (WEB / "connect.html").read_text("utf-8")
+    return html.replace("__CODES__", "".join(codes) or waiting).replace("__HINT__", hint).replace("__PIN__", secret["pin"])
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -219,6 +240,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(403, {"error": "Access denied"})
         url = urllib.parse.urlparse(self.path)
         q = {k: v[0] for k, v in urllib.parse.parse_qs(url.query).items()}
+        if url.path == "/connect":
+            if not ipaddress.ip_address(self.client_address[0]).is_loopback:
+                return self.send(403, {"error": "Open this page on the PC"})
+            return self.send(200, connect_page().encode(), "text/html; charset=utf-8")
         if url.path == "/":
             if not self.paired():
                 return self.send(200, (WEB / "pair.html").read_bytes(), "text/html; charset=utf-8")
@@ -382,9 +407,8 @@ def follow_network(servers):
 
 
 def lan_loop():
-    servers = {}
     while True:
-        follow_network(servers)
+        follow_network(lan_servers)
         time.sleep(10)
 
 
@@ -396,6 +420,8 @@ def main():
         return 1
     for target in (media_loop, stats_loop, lan_loop):
         threading.Thread(target=target, daemon=True).start()
+    if first_start:
+        webbrowser.open(f"http://127.0.0.1:{PORT}/connect")
     try:
         local.serve_forever()
     except KeyboardInterrupt:

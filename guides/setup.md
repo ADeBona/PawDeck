@@ -14,8 +14,8 @@
 1. Download **PawDeck-Windows.zip** from [Releases](https://github.com/milktimo6/PawDeck/releases/latest). Extract everything into a permanent folder that your Windows account can write to. Keep the folder structure intact.
 2. Run `Start-PawDeck.bat` as your regular Windows user. It creates a private `.venv` folder, installs packages and gathers launcher icons. Leave the console open while testing.
 3. If Windows asks, allow Python on the private network only. Restrict any inbound firewall rule to the local subnet and PawDeck’s TCP port, which defaults to `8787`. Never publish the port or use port forwarding.
-4. Open the **address printed in the console** on the tablet, including `http://` and the port. You can also try `http://127.0.0.1:8787/` on the PC itself.
-5. On the PC, run `Show-PIN.bat`. Enter those six digits in the tablet browser. Bookmark the local address. Pair other trusted browsers the same way. Private browsing or cleared cookies can require pairing again.
+4. On the first start, a page with a **QR code** opens on the PC. Scan it with the tablet’s camera. PawDeck opens on the tablet, already paired. Without a camera, type the address shown under the code, including `http://` and the port, then enter the six-digit PIN. You can also try `http://127.0.0.1:8787/` on the PC itself.
+5. Run `Show-PIN.bat` on the PC to open the page again and pair other trusted browsers. Bookmark the local address on the tablet. Private browsing or cleared cookies can require pairing again. The QR code contains the PIN. Do not share pictures of it.
 6. Tap the cat to rename the panel or change colors. Each browser chooses its own full-screen state and GPS crop. The PC stores shared appearance preferences.
 
 ## Automatic startup
@@ -58,7 +58,7 @@ Keep configuration, secrets, backups, logs and personal paths out of shared copi
 | Symptom | What to check |
 | --- | --- |
 | Batch file exits or package installation fails | Confirm the 64-bit Python version and internet access. Run from a writable, fully extracted folder. Check the first error in the console. |
-| The tablet cannot connect | Try the PC loopback address on the PC first. On the tablet, use the PC’s printed LAN address. PawDeck prints one for each local network with a router and skips VPN adapters. Check the private firewall profile, guest isolation and whether the PC’s address changed. Some VPN apps block local devices until you allow LAN access in their settings. |
+| The tablet cannot connect | Try the PC loopback address on the PC first. On the tablet, use the PC’s printed LAN address. PawDeck prints one for each local network with a router and skips VPN adapters. Check the private firewall profile, guest isolation and whether the PC’s address changed. Some VPN apps block local devices until you allow LAN access in their settings. If the tablet’s camera opens a browser that you do not use, type the address and the PIN in the right one. |
 | The port is busy | Check for another PawDeck instance. If needed, stop the server, change `port` in `app/config.json` to an unused port, then restart and update the bookmark and firewall rule. |
 | Pairing fails | Reread `Show-PIN.bat` in the running installation. After five failed attempts, wait a minute. Allow cookies and use the exact host and port shown. |
 | A tile shows a cat or fails to open | Check the installed app ID and icon location. Follow the [launcher example](customize.md#edit-the-launcher-row). |

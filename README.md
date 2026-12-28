@@ -16,7 +16,7 @@ Leave your game on the main screen. Reach over to your tablet to turn down a bro
 
 1. **On your PC**, install [64-bit Python 3.13 or 3.14](https://www.python.org/downloads/windows/) on Windows 10 or 11. Extract the [Windows release ZIP](https://github.com/milktimo6/PawDeck/releases/latest/download/PawDeck-Windows.zip) to a writable folder.
 2. **Run `Start-PawDeck.bat`.** The first start downloads Python dependencies and collects local app icons. Keep the window open. Allow connections only on your trusted private network.
-3. **On the tablet**, enter the address printed by PawDeck in a modern browser. Run `Show-PIN.bat` on the PC and enter the six-digit PIN on the tablet. Use `Enable-Startup.bat` if you want PawDeck to run at sign-in.
+3. **On the tablet**, scan the QR code that opens on the PC. Without a camera, type the address and the six-digit PIN shown with it. Run `Show-PIN.bat` on the PC to see them again. Use `Enable-Startup.bat` if you want PawDeck to run at sign-in.
 
 The Windows release includes both optional game integrations. GitHub’s source archives require [building them separately](guides/customize.md#build-the-optional-integrations). Home works without either game.
 
