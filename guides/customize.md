@@ -7,10 +7,11 @@
 | What you want to change | Where to start |
 | --- | --- |
 | Display name, theme or accent | Tap the cat, choose your appearance and save. No code change is needed. |
-| App order and visible tiles | Edit `QUICK_LAUNCH` in [app/launchers.py](../app/launchers.py). |
+| Apps in the launcher row | Tap the cat, then [Choose apps](controls.md#choose-apps). No code change is needed. |
+| Default launcher row | Edit `QUICK_LAUNCH` in [app/launchers.py](../app/launchers.py). |
 | Minecraft profile locations | Create the local [game folder list](controls.md#minecraft-java). Prism is optional. |
 | Card layout, colors, buttons | [dashboard.html](../app/web/dashboard.html), [dashboard.css](../app/web/dashboard.css) and [dashboard.js](../app/web/dashboard.js) |
-| PC actions and audio | [windows_controls.py](../app/windows_controls.py), [windows_icons.py](../app/windows_icons.py) and [icons.py](../tools/icons.py) |
+| PC actions and audio | [windows_controls.py](../app/windows_controls.py), [start_menu.py](../app/start_menu.py), [windows_icons.py](../app/windows_icons.py) and [icons.py](../tools/icons.py) |
 | Server, paired routes, settings and polling | [server.py](../app/server.py) |
 | Game commands, detection and telemetry | [ets2.py](../app/ets2.py), [minecraft.py](../app/minecraft.py) and [integrations](../integrations/) |
 | Public project page | [docs](../docs/) contains a static gallery. Keep all personal data and connection details out of it. |
@@ -18,6 +19,8 @@
 Work in a separate copy or branch. Stop the server before editing Python or configuration files. Restart after host changes. A paired tablet checks for updates to the dashboard HTML, CSS and JavaScript while connected. The public website has its own files and never connects to your PC.
 
 ## Edit the launcher row
+
+A row [chosen from the tablet](controls.md#choose-apps) is saved in `app/config.json` and replaces the one described here. Edit `app/launchers.py` to change the default row, or to add a program that is not in the Start menu or needs special arguments.
 
 Choose one to eight distinct entries from `APPS`. Their order is the order on the tablet. For a smaller row, replace `QUICK_LAUNCH` with this tuple in `app/launchers.py`.
 
@@ -41,7 +44,7 @@ APP_EXES["OBS"] = ("obs64",)
 3. Add `'OBS': [program/'obs-studio/bin/64bit/obs64.exe'],` inside the `apps` dictionary in [tools/icons.py](../tools/icons.py). Run `.venv\Scripts\python.exe tools\icons.py` from the project root. Alternatively provide your own local `app/icons/OBS.png`. Icon filenames omit spaces. PawDeck falls back to the cat when no icon is available.
 4. Restart and try opening OBS, restoring a minimized window, focusing it again and using the hold menu. Windows can prevent an app from taking focus, especially across different privilege levels.
 
-The PC owns the action list. Keep executable paths and arguments fixed on the host. A tablet should only select an approved action by name.
+The PC owns the action list. Keep executable paths and arguments fixed on the host. A tablet should only select an approved action by name. **Choose apps** follows the same rule. The tablet sends the ID of an app that the PC listed, never a path.
 
 ## Extend the controls
 
@@ -77,7 +80,7 @@ These are change requests you can give to a coding assistant with access to a lo
 
 ### Create reusable layouts
 
-> Add Work and Gaming layouts. Let me hide and reorder approved tiles from the settings menu. Store both layouts on the PC, migrate existing settings without losing my theme and test with two paired browsers.
+> Add Work and Gaming layouts. Give each layout its own launcher row and let me switch from the settings menu. Store both layouts on the PC, migrate existing settings without losing my theme and test with two paired browsers.
 
 ### Add a color preset
 

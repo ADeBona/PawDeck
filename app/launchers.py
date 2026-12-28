@@ -1,4 +1,4 @@
-"""Edit the launcher row here on the host computer, then restart PawDeck."""
+"""Define the default launcher row here on the host computer, then restart PawDeck."""
 import ctypes
 import os
 import re
@@ -6,6 +6,8 @@ import shutil
 import winreg
 
 # Choose up to eight entries below. Their order is the order on the tablet.
+# A row chosen from the tablet replaces this one. It is saved in config.json.
+ROW_LIMIT = 8
 QUICK_LAUNCH = (
     "Discord", "Spotify", "Telegram", "Brave", "Steam", "Epic Games", "Files", "Settings"
 )
@@ -39,7 +41,7 @@ APP_EXES = {
 }
 
 
-if (not 1 <= len(QUICK_LAUNCH) <= 8 or len(set(QUICK_LAUNCH)) != len(QUICK_LAUNCH)
+if (not 1 <= len(QUICK_LAUNCH) <= ROW_LIMIT or len(set(QUICK_LAUNCH)) != len(QUICK_LAUNCH)
         or not set(QUICK_LAUNCH) <= APPS.keys() or APPS.keys() != APP_EXES.keys()):
     raise ValueError("Check QUICK_LAUNCH, APPS and APP_EXES in app/launchers.py.")
 

@@ -255,7 +255,96 @@ $('personalize').onsubmit=function(e){
  }).catch(function(e){toast(e.message);}).then(function(){$('savePref').disabled=false;});
 };
 
-function closePanels(){cancelPrefs();gamesMenu(false);$('mcDialog').hidden=true;waiting=null;$('library').hidden=true;fit();}
+var picked=null,pickLimit=8,pickSelected=null,pickButtons=[],pickSeen=null;
+if(window.IntersectionObserver)pickSeen=new IntersectionObserver(function(list){
+ list.forEach(function(e){if(e.isIntersecting){pickSeen.unobserve(e.target);e.target.showIcon();}});
+},{root:$('pickList'),rootMargin:'200px'});
+function pickIndex(id){
+ for(var i=0;i<picked.length;i++)if(picked[i].id===id)return i;
+ return -1;
+}
+function paintPick(){
+ var row=$('pickRow'),at=pickIndex(pickSelected);
+ row.textContent='';
+ picked.forEach(function(app){
+  var b=make('button');
+  b.appendChild(appIcon(app));b.appendChild(make('span','cut',app.name));
+  b.setAttribute('aria-pressed',String(app.id===pickSelected));
+  b.onclick=function(){pickSelected=pickSelected===app.id?null:app.id;paintPick();};
+  row.appendChild(b);
+ });
+ row.style.setProperty('--count',String(pickLimit));
+ $('pickCount').textContent=picked.length+' of '+pickLimit;
+ $('pickHint').hidden=at>=0;
+ ['pickLeft','pickRight','pickRemove'].forEach(function(id){$(id).hidden=at<0;});
+ $('pickLeft').disabled=at===0;$('pickRight').disabled=at===picked.length-1;
+ $('pickDone').disabled=!picked.length;
+ pickButtons.forEach(function(b){b.setAttribute('aria-pressed',String(pickIndex(b.app.id)>=0));});
+}
+function togglePick(app){
+ var at=pickIndex(app.id);
+ if(at>=0)picked.splice(at,1);
+ else if(picked.length>=pickLimit){toast('The row holds '+pickLimit+' apps. Remove one first.');return;}
+ else picked.push(app);
+ if(app.id===pickSelected)pickSelected=null;
+ paintPick();
+}
+function movePick(step){
+ var at=pickIndex(pickSelected),to=at+step;
+ if(at<0||to<0||to>=picked.length)return;
+ picked.splice(to,0,picked.splice(at,1)[0]);paintPick();
+}
+function filterPick(){
+ var words=$('pickSearch').value.toLowerCase().split(/\s+/),count=0;
+ pickButtons.forEach(function(b){
+  var name=b.app.name.toLowerCase();
+  b.hidden=!words.every(function(w){return name.indexOf(w)>=0;});
+  if(!b.hidden)count++;
+ });
+ $('pickStatus').textContent=count||!pickButtons.length?'':'No app with this name in the Start menu.';
+}
+function listPick(apps){
+ var list=$('pickList');list.textContent='';
+ pickButtons=apps.map(function(app){
+  var b=make('button'),place=make('i');
+  b.app=app;b.appendChild(place);b.appendChild(make('span','cut',app.name));
+  b.insertAdjacentHTML('beforeend',svg('<path d="m5 12 4 4 10-10"/>'));
+  b.showIcon=function(){b.replaceChild(appIcon(app),place);};
+  b.onclick=function(){togglePick(app);};
+  list.appendChild(b);
+  return b;
+ });
+ pickButtons.forEach(function(b){if(pickSeen)pickSeen.observe(b);else b.showIcon();});
+}
+function closePick(){$('picker').hidden=true;picked=null;}
+$('chooseApps').onclick=function(){
+ picked=[];pickSelected=null;pickButtons=[];
+ $('pickSearch').value='';$('pickList').textContent='';$('pickStatus').textContent='Reading the Start menu…';
+ $('picker').hidden=false;paintPick();$('pickDone').disabled=true;
+ fetch('/api/apps').then(function(r){if(!r.ok)throw new Error();return r.json();}).then(function(d){
+  if(!picked)return;
+  pickLimit=d.limit;picked=d.row;listPick(d.apps);paintPick();filterPick();
+ }).catch(function(){$('pickStatus').textContent='The PC did not send the list of apps. Try again.';});
+};
+$('pickClose').innerHTML=ICON.close;
+$('pickClose').onclick=$('pickCancel').onclick=closePick;
+$('picker').onclick=function(e){if(e.target===this)closePick();};
+$('pickLeft').onclick=function(){movePick(-1);};
+$('pickRight').onclick=function(){movePick(1);};
+$('pickRemove').onclick=function(){togglePick(picked[pickIndex(pickSelected)]);};
+$('pickSearch').oninput=filterPick;
+$('pickSearch').onkeydown=function(e){if(e.key==='Enter')this.blur();};
+function savePick(ids){
+ $('pickDone').disabled=$('pickReset').disabled=true;
+ post('/api/apps',{apps:ids}).then(function(){
+  closePick();toast('Quick launch saved');setTimeout(refresh,300);
+  if(JSON.stringify(draft)===JSON.stringify(appearance))cancelPrefs();
+ }).catch(function(e){toast(e.message);if(picked)$('pickDone').disabled=!picked.length;}).then(function(){$('pickReset').disabled=false;});
+}
+$('pickDone').onclick=function(){savePick(picked.map(function(app){return app.id;}));};
+$('pickReset').onclick=function(){savePick(null);};
+
+function closePanels(){closePick();cancelPrefs();gamesMenu(false);$('mcDialog').hidden=true;waiting=null;$('library').hidden=true;fit();}
 Array.prototype.forEach.call(document.querySelectorAll('.close'),function(b){b.innerHTML=ICON.close;b.onclick=closePanels;});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closePanels();});
 var page='home',previousPage='home',returnWindowed=false;
@@ -724,9 +813,9 @@ function hideMenu(returnFocus){
 function openMenu(anchor,app,keyboard){
   if(menuAnchor===anchor)return;
   hideMenu(false);
-  shadePressed=false;menuOwner=app;menuAnchor=anchor;
+  shadePressed=false;menuOwner=app.id;menuAnchor=anchor;
   anchor.setAttribute('aria-expanded','true');
-  $('appName').textContent=app;
+  $('appName').textContent=app.name;
   $('appShade').hidden=false;
   var box=anchor.getBoundingClientRect(),menu=$('appMenu'),mid=box.left+box.width/2;
   var left=Math.max(9,Math.min(innerWidth-menu.offsetWidth-9,mid-menu.offsetWidth/2));
@@ -739,7 +828,7 @@ function attachMenu(anchor,app){
   var timer=0,x=0,y=0,held=false,release=0;
   anchor.setAttribute('aria-haspopup','dialog');
   anchor.setAttribute('aria-expanded','false');
-  anchor.title=app+' · Hold for more actions';
+  anchor.title=app.name+' · Hold for more actions';
   function stop(){
     clearTimeout(timer);timer=0;
     anchor.classList.remove('holding');
@@ -819,30 +908,33 @@ document.addEventListener('keydown',function(e){
 });
 window.addEventListener('resize',function(){hideMenu(false);});
 
+function appIcon(app){
+ var icon=make('img','appicon');
+ icon.alt='';icon.src=app.icon;
+ icon.onerror=function(){this.onerror=null;this.className='appicon none';this.src='/icons/PawDeck.png';};
+ return icon;
+}
 var appsSig='',voiceSig='',appButtons={};
 function showContext(c){
  if(!c)return;
- if(appsSig!==c.apps.join()){
-  appsSig=c.apps.join();$('apps').textContent='';
+ if(appsSig!==JSON.stringify(c.apps)){
+  appsSig=JSON.stringify(c.apps);$('apps').textContent='';appButtons={};
   $('apps').style.setProperty('--count',String(c.apps.length));
   c.apps.forEach(function(a){
    var b=make('button');
-   var icon=make('img','appicon');
-   icon.alt='';icon.src='/icons/'+encodeURIComponent(a.replace(/ /g,''))+'.png';
-   icon.onerror=function(){this.onerror=null;this.src='/icons/PawDeck.png';};
-   b.appendChild(icon);
-   b.appendChild(make('span','cut',a));
+   b.appendChild(appIcon(a));
+   b.appendChild(make('span','cut',a.name));
    attachMenu(b,a);
    b.onclick=function(e){
     if(b.blockClick||!$('appShade').hidden){e.preventDefault();return;}
     if(b.getAttribute('aria-busy')==='true')return;
     b.setAttribute('aria-busy','true');
-    act('launch',a).then(function(){b.removeAttribute('aria-busy');});
+    act('launch',a.id).then(function(){b.removeAttribute('aria-busy');});
    };
-   $('apps').appendChild(b);appButtons[a]=b;
+   $('apps').appendChild(b);appButtons[a.id]=b;
   });
  }
- c.apps.forEach(function(a){appButtons[a].classList.toggle('active',c.app===a);});
+ c.apps.forEach(function(a){appButtons[a.id].classList.toggle('active',c.app===a.id);});
  var sig=JSON.stringify([c.discord,c.voice]);
  if(voiceSig===sig)return;
  voiceSig=sig;

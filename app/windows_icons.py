@@ -31,6 +31,35 @@ dpi=bind(U,'SetThreadDpiAwarenessContext',PTR,PTR)
 extract=bind(U,'PrivateExtractIconsW',UINT,c.c_wchar_p,INT,INT,INT,PTR,PTR,UINT,UINT)
 draw=bind(U,'DrawIconEx',INT,PTR,INT,INT,PTR,INT,INT,UINT,PTR,UINT)
 destroy_icon=bind(U,'DestroyIcon',INT,PTR)
+get_bits=bind(G,'GetDIBits',INT,PTR,PTR,UINT,UINT,PTR,PTR,UINT)
+
+def encode(size,channels,buf):
+    """Write a square PNG from RGB or RGBA values."""
+    def chunk(name,payload):
+        body=name+payload
+        return struct.pack('>I',len(payload))+body+struct.pack('>I',zlib.crc32(body))
+    stride=size*channels
+    raw=b''.join(b'\0'+buf[i:i+stride] for i in range(0,len(buf),stride))
+    return (b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',size,size,8,6 if channels==4 else 2,0,0,0))
+            +chunk(b'IDAT',zlib.compress(raw,2))+chunk(b'IEND',b''))
+
+def bitmap_png(bitmap,size):
+    """Convert a shell icon. Windows stores its colors multiplied by their opacity."""
+    header=c.create_string_buffer(struct.pack('<IiiHHIIiiII',40,size,-size,1,32,0,0,0,0,0,0),44)
+    data=(c.c_ubyte*(size*size*4))()
+    dc=create_dc(None)
+    try:
+        if get_bits(dc,bitmap,0,size,data,header,0)!=size: return None
+    finally:
+        delete_dc(dc)
+    buf=bytearray(size*size*4)
+    alpha=bytes(data)[3::4]
+    solid=not any(alpha)
+    for i,a in enumerate(alpha):
+        j=4*i
+        if solid or a==255: buf[j:j+4]=bytes((data[j+2],data[j+1],data[j],255))
+        elif a: buf[j:j+4]=bytes((*(min(255,data[j+k]*255//a) for k in (2,1,0)),a))
+    return encode(size,4,buf)
 
 class Surface:
     def __init__(self,width,height):
@@ -61,27 +90,24 @@ class Surface:
         buf[2::channels]=data[0::4]
         if alpha: buf[3::4]=data[3::4]
         if max(buf)==0 or (alpha and max(buf[3::4])==0): return None
-        def chunk(name,payload):
-            body=name+payload
-            return struct.pack('>I',len(payload))+body+struct.pack('>I',zlib.crc32(body))
-        stride=size*channels
-        raw=b''.join(b'\0'+buf[i:i+stride] for i in range(0,len(buf),stride))
-        png=(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',size,size,8,6 if alpha else 2,0,0,0))
-            +chunk(b'IDAT',zlib.compress(raw,2))+chunk(b'IEND',b''))
-        return 'data:image/png;base64,'+base64.b64encode(png).decode('ascii')
+        return 'data:image/png;base64,'+base64.b64encode(encode(size,channels,buf)).decode('ascii')
+
+def file_icon(path,index,size):
+    """Read an icon from a program or an .ico file."""
+    h=PTR()
+    ident=UINT()
+    if extract(path,index,size,size,c.byref(h),c.byref(ident),1,0)!=1 or not h: return None
+    try:
+        with Surface(size,size) as dib:
+            if draw(dib.dc,0,0,h,size,size,0,None,3):
+                return dib.png(0,size,True)
+    finally:
+        destroy_icon(h)
 
 @lru_cache(maxsize=32)
 def program_icon(path):
     if not path or path.startswith('\\\\') or not path.lower().endswith('.exe') or not os.path.isfile(path): return None
-    h=PTR()
-    ident=UINT()
-    if extract(path,0,48,48,c.byref(h),c.byref(ident),1,0)!=1 or not h: return None
-    try:
-        with Surface(48,48) as dib:
-            if draw(dib.dc,0,0,h,48,48,0,None,3):
-                return dib.png(0,48,True)
-    finally:
-        destroy_icon(h)
+    return file_icon(path,0,48)
 
 def library_icons(hwnd,area,boxes):
     """Capture only cover tiles from the Spotify window."""
