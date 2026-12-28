@@ -288,6 +288,8 @@ class Handler(BaseHTTPRequestHandler):
                 icon=backend.mixer_icons.get(url.path)
                 if icon:
                     return self.send(200,icon,"image/png",cache="private, max-age=86400")
+            if url.path == "/api/outputs":
+                return self.send(200, {"outputs": guarded(backend.outputs, [])})
             if url.path == "/art":
                 art = backend.art(q.get("k", ""))
                 if art:

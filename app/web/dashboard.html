@@ -47,7 +47,8 @@
 <button id="dc_mute" data-act="dc_mute" disabled></button><button id="dc_deaf" data-act="dc_deaf" disabled></button>
 </section>
 <section class="card" id="mixer">
-<div class="flex spread"><h2>Audio mixer</h2><span id="count"></span></div>
+<div class="flex" id="mixHead"><h2>Audio mixer</h2><span id="count"></span><button id="output" aria-haspopup="listbox" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="3"/><circle cx="12" cy="14" r="3.2"/><path d="M12 7h.1"/></svg><span id="outputName" class="cut"></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+<div id="outputMenu" role="listbox" aria-label="Audio output" hidden></div></div>
 <div class="flex" id="master"><button class="square" aria-label="Mute Windows" data-act="mute" id="mute"></button><label for="vol">Master</label><input id="vol" type="range" min="0" max="100"><output id="volnum"></output></div>
 <div id="empty">Apps playing audio will appear here.</div><div id="mixlist" hidden></div>
 </section></div></div>
