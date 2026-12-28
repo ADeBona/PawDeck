@@ -5,12 +5,12 @@ title PawDeck
 if not exist ".venv\Scripts\python.exe" (
   py -3.14 -m venv .venv 2>nul || py -3.13 -m venv .venv 2>nul || python -m venv .venv || goto failed
 )
-if not exist ".venv\ready-v1.txt" (
+if not exist ".venv\ready-v2.txt" (
   .venv\Scripts\python.exe -m pip install --disable-pip-version-check -r requirements.txt || goto failed
   .venv\Scripts\python.exe tools\icons.py
-  echo ok> ".venv\ready-v1.txt"
+  echo ok> ".venv\ready-v2.txt"
 )
-echo Run Show-PIN.bat to pair the tablet after PawDeck starts.
+echo Run Show-PIN.bat after PawDeck starts to see the QR code and the PIN for your tablet.
 .venv\Scripts\python.exe app\server.py
 pause
 exit /b
