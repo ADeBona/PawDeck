@@ -192,7 +192,7 @@ dialog,.overlay{position:fixed;inset:0;top:0;left:0;bottom:0;right:0;background:
 #tabs button{padding:0 1.65rem;font-size:1.24rem}
 #tabs img,#tabs svg{width:1.73rem;height:1.73rem;margin-right:.65rem}
 #tabs button[aria-pressed=true]{background:var(--accent);color:#101518}
-#tabs #goTruck[aria-pressed=true],#groups button[aria-pressed=true],#startGame{background:#ffbf65;color:#241a0e}
+#tabs #goTruck[aria-pressed=true],#groups button[aria-pressed=true],#startGame .btn{background:#ffbf65;color:#241a0e}
 #truck,#musicBar,.truck #apps,.truck #main,.truck #stats,.music #apps,.music #side,.music #stats,.music>header{display:none}
 #home.truck #truck{display:grid;grid-row:2/-1;grid-template-columns:1.08fr 1fr;grid-gap:var(--gap);min-height:0}
 #truck{--amber:#ffbf65}
@@ -211,7 +211,8 @@ dialog,.overlay{position:fixed;inset:0;top:0;left:0;bottom:0;right:0;background:
 #truckDrawing{width:12.5rem;height:auto;max-height:30%;color:var(--amber);margin-bottom:1.1rem}
 #navMessage{font-weight:620;font-size:1.72rem;max-width:90%}
 #navHint{color:var(--soft);font-size:1.18rem;max-width:90%;margin-top:.55rem}
-#startGame{display:flex;align-items:center;justify-content:center;margin-top:1.7rem;font-weight:650}
+#startGame{display:flex;margin-top:1.7rem}
+#startGame .btn{display:flex;align-items:center;justify-content:center;margin:0 .45rem;font-weight:650}
 #startGame img{height:2.1rem;width:2.1rem;margin-right:.65rem}
 #groups{width:100%;background:#10141a}
 #groups button{flex:1;height:3.65rem;font-size:1.16rem}

@@ -382,7 +382,7 @@ function switchPage(to){
  if(page===to)return;
  if(to==='music'){
   previousPage=page;
-  $('backHome').setAttribute('aria-label',page==='truck'?'Back to ETS2':page==='mine'?'Back to Minecraft':'Back to Home');
+  $('backHome').setAttribute('aria-label',page==='truck'?'Back to '+$('truckName').textContent:page==='mine'?'Back to Minecraft':'Back to Home');
  }
  if(to==='music'&&!isFull()){returnWindowed=true;fullscreen(true);}
  if(page==='music'&&returnWindowed&&isFull())fullscreen(true);
@@ -647,10 +647,31 @@ Object.keys(keyGroups).forEach(function(name){
  };
 });
 $('groups').firstChild.click();
-$('startGame').onclick=function(){this.disabled=true;act('truck','start');setTimeout(function(){$('startGame').disabled=false;},8000);};
 
 var initialBox=[.708,.626,.287,.367],gpsBox=initialBox,gpsTick=0,gpsBusy=false,gpsVersion=0,firstCorner=null;
-try{var stored=JSON.parse(localStorage.getItem('ets2.gps'));if(Array.isArray(stored)&&stored.length===4)gpsBox=stored;}catch(e){}
+var TRUCKS={ets2:['ETS2','Euro Truck Simulator 2'],ats:['ATS','American Truck Simulator']},truckGame='ets2',truckSig='';
+function readCrop(game){
+ try{var stored=JSON.parse(localStorage.getItem(game+'.gps'));if(Array.isArray(stored)&&stored.length===4)return stored;}catch(e){}
+}
+function showTrucks(game){
+ var sig=game.game+' '+game.installed.join();
+ if(sig===truckSig)return;
+ truckSig=sig;
+ var list=game.game?[game.game]:game.installed,box=$('startGame');
+ truckGame=list[0];
+ gpsBox=readCrop(truckGame)||readCrop('ets2')||initialBox;
+ $('truckName').textContent=list.map(function(key){return TRUCKS[key][0];}).join(' and ');
+ $('truckTitle').textContent=list.length>1?'Truck Simulator':TRUCKS[truckGame][1];
+ box.textContent='';
+ game.installed.forEach(function(key){
+  var b=make('button','btn'),icon=make('img');
+  icon.alt='';icon.src='/icons/Steam.png';
+  b.appendChild(icon);b.appendChild(document.createTextNode('Start '+TRUCKS[key][0]));
+  b.onclick=function(){b.disabled=true;act('truck','start_'+key);setTimeout(function(){b.disabled=false;},8000);};
+  box.appendChild(b);
+ });
+ syncGPS();
+}
 var lastLights=-1,gameRunning=false;
 function lampState(bits){
  if(bits===lastLights)return;
@@ -674,6 +695,7 @@ function updateGame(game,mc){
  var hadTruck=gameRunning,hadMine=mineRunning;
  if(game){
   gameRunning=!!game.running;
+  showTrucks(game);
   lampState(gameRunning?game.lights:0);
   setGame(gameRunning&&game.focus);
  }
@@ -726,8 +748,8 @@ function syncGPS(){
  clearTimeout(gpsTick);gpsVersion++;
  clearImage($('gps'));
  if(!streaming()){
-  if(gameRunning)gpsMessage('GPS paused','Bring ETS2 to the front to resume.');
-  else gpsMessage('Euro Truck Simulator 2','The GPS starts when the game is in focus.');
+  if(gameRunning)gpsMessage('GPS paused','Bring '+TRUCKS[truckGame][0]+' to the front to resume.');
+  else gpsMessage($('truckTitle').textContent,'The GPS starts when the game is in focus.');
   return;
  }
  gpsMessage('Connecting to GPS…','Keep the in-game GPS visible.');
@@ -762,7 +784,7 @@ function closeCrop(){
 $('cancelCrop').onclick=function(){closeCrop();syncGPS();};
 function saveCrop(rect){
  gpsBox=rect;
- try{localStorage.setItem('ets2.gps',JSON.stringify(rect));}catch(e){}
+ try{localStorage.setItem(truckGame+'.gps',JSON.stringify(rect));}catch(e){}
  closeCrop();syncGPS();
 }
 $('resetCrop').onclick=function(){saveCrop(initialBox);};
