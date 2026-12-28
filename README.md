@@ -27,7 +27,7 @@ The Windows release includes both optional game integrations. GitHub’s source 
 
 | Panel | What you can do | What you need |
 | --- | --- | --- |
-| [Home](guides/controls.md#home) | Launch, restore or focus apps. Hold a tile to minimize or close. Mix Windows and per-app audio, tap icons to mute and view performance graphs. | Installed Windows apps. Some readings need compatible sensors. |
+| [Home](guides/controls.md#home) | Launch, restore or focus the apps you choose from the Start menu. Hold a tile to minimize or close. Mix Windows and per-app audio, tap icons to mute and view performance graphs. | Installed Windows apps. Some readings need compatible sensors. |
 | [Discord](guides/controls.md#discord) | Toggle mute and deafen without bringing Discord forward. See status when Windows can read it. | Discord desktop and two global shortcuts. |
 | [Spotify](guides/controls.md#spotify) | Play, pause, skip, shuffle, repeat and browse available playlists and albums. Open the full-width landscape player. | Spotify desktop. Exposed media controls vary by player. |
 | [ETS2](guides/controls.md#euro-truck-simulator-2) | Display your GPS crop and use 47 driving, cabin and camera controls. Read eight indicators, including switches operated with the wheel. | The focused game. The optional SCS plugin supplies live indicators. |
@@ -45,7 +45,7 @@ Screenshots use a simulated session, including the music artwork, readings and G
 
 ## Make it yours
 
-Change `QUICK_LAUNCH` in [app/launchers.py](app/launchers.py) to reorder or hide tiles. The [customization guide](guides/customize.md) shows how to add a Windows app, edit the layout, extend a game panel and test your work. You can also give a coding assistant a prompt like this in your local copy.
+Tap the cat, then **Choose apps**, to fill the launcher row with apps, games and web apps from the PC’s Start menu. The [customization guide](guides/customize.md) shows how to change the default row, edit the layout, extend a game panel and test your work. You can also give a coding assistant a prompt like this in your local copy.
 
 > Remove the performance graphs from Home and give the extra space to the mixer. Stop polling unused sensors. Keep both game panels and Discord working. Check the layout at 800 × 480 and 1024 × 600 in both themes.
 

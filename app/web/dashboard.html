@@ -120,8 +120,25 @@
    <button type="button" data-choice="fixed"><svg viewBox="0 0 24 24"><path d="M12 2c-2 4-7 9-7 13a7 7 0 1 0 14 0c0-4-5-9-7-13Z"/></svg>Fixed color</button>
   </div>
   <div id="palette" aria-label="Available colors"></div>
+  <div id="rowPref" class="flex spread"><h3>Quick launch</h3><button type="button" id="chooseApps" class="btn">Choose apps</button></div>
   <div id="saveRow" class="flex"><button id="cancelPref" type="button" class="btn">Cancel</button><button id="savePref" type="submit" class="btn primary">Save changes</button></div>
  </form>
+</section>
+<section class="overlay" id="picker" hidden>
+ <div class="sheet card" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+  <div id="pickHead" class="flex"><h2 id="pickTitle">Choose apps</h2><span id="pickCount"></span><button class="square" id="pickClose" aria-label="Close"></button></div>
+  <div id="pickRow" role="group" aria-label="Apps on the panel"></div>
+  <div id="pickTools" class="flex">
+   <p id="pickHint">Tap an app in the list to add it. Tap one above to move or remove it.</p>
+   <button class="btn" id="pickLeft" aria-label="Move left"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+   <button class="btn" id="pickRight" aria-label="Move right"><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+   <button class="btn" id="pickRemove">Remove</button>
+  </div>
+  <input id="pickSearch" class="field" type="search" placeholder="Search the apps on the PC" aria-label="Search the apps on the PC" autocomplete="off" spellcheck="false">
+  <p id="pickStatus" role="status"></p>
+  <div id="pickList"></div>
+  <div id="pickSave" class="flex"><button id="pickReset" class="btn">Default row</button><button id="pickCancel" class="btn">Cancel</button><button id="pickDone" class="btn primary">Save row</button></div>
+ </div>
 </section>
 <section class="overlay" id="mcDialog" hidden>
  <div class="sheet card" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
