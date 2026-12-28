@@ -8,7 +8,7 @@ FILES = (
     "README.md", "requirements.txt",
     "Start-PawDeck.bat", "Enable-Startup.bat", "Show-PIN.bat",
     "app/server.py", "app/windows_controls.py", "app/windows_icons.py",
-    "app/launchers.py", "app/ets2.py", "app/minecraft.py",
+    "app/launchers.py", "app/network.py", "app/ets2.py", "app/minecraft.py",
     "app/minecraft-folders.example.json", "app/icons/PawDeck.png",
     "app/web/dashboard.html", "app/web/dashboard.css", "app/web/dashboard.js",
     "app/web/pair.html",

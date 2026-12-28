@@ -37,7 +37,7 @@ APP_EXES["OBS"] = ("obs64",)
 ```
 
 1. Confirm the path on your PC. Replace `"Telegram"` with `"OBS"` in `QUICK_LAUNCH`. Use simple names with letters, digits and spaces. Executable identifiers are lowercase without `.exe`.
-2. For an app that uses a Start menu ID, find it with `Get-StartApps` in PowerShell, use its exact AppID in `APPS` and include its name in `APPS_FOLDER`. For a fixed shortcut path or executable, leave it out of `APPS_FOLDER`. Spotify and Telegram ship with Store app IDs.
+2. For an app that uses a Start menu ID, find it with `Get-StartApps` in PowerShell and write `START + "the exact AppID"`. IDs that end with a long code can be different on every PC. If an app can be installed in more than one way, list its targets in a tuple, best first. PawDeck uses the first one that exists.
 3. Add `'OBS': [program/'obs-studio/bin/64bit/obs64.exe'],` inside the `apps` dictionary in [tools/icons.py](../tools/icons.py). Run `.venv\Scripts\python.exe tools\icons.py` from the project root. Alternatively provide your own local `app/icons/OBS.png`. Icon filenames omit spaces. PawDeck falls back to the cat when no icon is available.
 4. Restart and try opening OBS, restoring a minimized window, focusing it again and using the hold menu. Windows can prevent an app from taking focus, especially across different privilege levels.
 

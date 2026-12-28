@@ -11,8 +11,12 @@ import zipfile
 
 import psutil
 
-PRISM = Path.home() / "Documents" / "PrismLauncher"
-ROOT = PRISM / "instances"
+# Data folders of an installed Prism Launcher and of a portable copy kept in Documents.
+PRISM_DATA = (Path(os.environ['APPDATA']) / 'PrismLauncher', Path.home() / 'Documents' / 'PrismLauncher')
+PRISM_PROGRAM = (Path(os.environ['LOCALAPPDATA']) / 'Programs' / 'PrismLauncher' / 'prismlauncher.exe',
+                 *(data / 'prismlauncher.exe' for data in PRISM_DATA),
+                 *(Path(os.environ[menu]) / 'Microsoft/Windows/Start Menu/Programs/Prism Launcher.lnk'
+                   for menu in ('APPDATA','PROGRAMDATA')))
 U = C.windll.user32
 U.GetForegroundWindow.restype = C.c_void_p
 _lock = threading.Lock()
@@ -85,11 +89,27 @@ def _extra_folders():
     except (OSError,ValueError,TypeError,KeyError):
         return []
 
+def _prism_roots():
+    """Instance folders of each Prism data folder, including the one chosen in its settings."""
+    roots=[]
+    for data in PRISM_DATA:
+        place='instances'
+        try:
+            for line in (data/'prismlauncher.cfg').read_text('utf8',errors='ignore').splitlines():
+                if line.startswith('InstanceDir='):place=line.partition('=')[2].strip().strip('"') or place
+        except OSError:pass
+        root=data/place # An absolute path replaces the data folder.
+        if not str(root).startswith('\\\\') and root.is_dir():roots.append(root.resolve())
+    return list(dict.fromkeys(roots))
+
+def _prism_program():
+    return next((path for path in PRISM_PROGRAM if path.is_file()),None)
+
 def _folders():
     """Prism, the standard Java game folder and directories chosen on the PC."""
     folders=[]
-    if ROOT.is_dir():
-        for parent in ROOT.iterdir():
+    for root in _prism_roots():
+        for parent in root.iterdir():
             if not parent.is_dir() or parent.is_symlink() or parent.is_junction():continue
             if not (parent/'instance.cfg').is_file():continue
             for name in ('minecraft','.minecraft'):
@@ -111,7 +131,7 @@ def _folder_id(folder):
 
 def _instance_dir(folder):
     folder=folder.resolve()
-    if folder.name in ('minecraft','.minecraft') and folder.parent.parent==ROOT.resolve():
+    if folder.name in ('minecraft','.minecraft') and folder.parent.parent in _prism_roots():
         if (folder.parent/'instance.cfg').is_file() and not folder.parent.is_junction():return folder
     if folder==DEFAULT_GAME.resolve() and _usable(folder):return folder
     if any(_usable(candidate) and folder==candidate.resolve() for candidate in _extra_folders()):
@@ -301,7 +321,7 @@ def status():
     target=_active()
     found=games()
     result={'running':bool(found or target),'focus':bool(target),
-            'prism':(PRISM/'prismlauncher.exe').is_file(),'ready':False}
+            'prism':bool(_prism_program()),'ready':False}
     if not result['running']:return result
     folder=target[1] if target else found[0][1]
     result['name']=_label(folder)
@@ -361,9 +381,9 @@ def _send(hwnd,keys):
 
 def command(name):
     if name=='prism':
-        launcher=PRISM/'prismlauncher.exe'
-        if not launcher.is_file():raise RuntimeError('Prism Launcher not found.')
-        os.startfile(str(launcher),cwd=str(PRISM))
+        launcher=_prism_program()
+        if not launcher:raise RuntimeError('Prism Launcher not found.')
+        os.startfile(str(launcher),cwd=str(launcher.parent))
         return 'Opening Prism Launcher'
     if name not in KEYS:raise KeyError(name)
     if not _input.acquire(timeout=.18):raise RuntimeError('Try again shortly.')
