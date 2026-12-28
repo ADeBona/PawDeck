@@ -10,6 +10,7 @@
 | Apps in the launcher row | Tap the cat, then [Choose apps](controls.md#choose-apps). No code change is needed. |
 | Default launcher row | Edit `QUICK_LAUNCH` in [app/launchers.py](../app/launchers.py). |
 | Minecraft profile locations | Create the local [game folder list](controls.md#minecraft-java). Prism is optional. |
+| Your own buttons | Use the [editor on the PC](controls.md#buttons). No code change is needed. Its steps are in [custom.py](../app/custom.py). |
 | Card layout, colors, buttons | [dashboard.html](../app/web/dashboard.html), [dashboard.css](../app/web/dashboard.css) and [dashboard.js](../app/web/dashboard.js) |
 | PC actions and audio | [windows_controls.py](../app/windows_controls.py), [start_menu.py](../app/start_menu.py), [windows_icons.py](../app/windows_icons.py) and [icons.py](../tools/icons.py) |
 | Server, paired routes, settings and polling | [server.py](../app/server.py) |

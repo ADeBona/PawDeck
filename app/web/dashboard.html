@@ -27,6 +27,7 @@
    <button id="goMinecraft" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg><span>Minecraft<small>Litematica</small></span></button>
   </div>
  </div>
+ <button id="goButtons" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z"/></svg>Buttons</button>
  <button id="goMusic" aria-pressed="false"><img src="/icons/Spotify.png" alt="">Spotify</button>
 </nav>
 <span id="date"></span><time id="clock"></time><button id="options" class="square" aria-label="Full screen"></button>
@@ -102,6 +103,14 @@
   <div id="mcGrid"></div>
  </div>
 </section>
+<section id="buttons">
+ <div id="buttonGrid"></div>
+ <div id="noButtons" class="card" hidden>
+  <h2>Add your own buttons</h2>
+  <p>Open links, folders and programs, press a shortcut, type a text or do several things in a row. You choose what each button does on the PC.</p>
+  <button class="btn primary" id="firstButton">Open the editor on the PC</button>
+ </div>
+</section>
 
 <div id="musicBar"><button id="backHome" class="square" aria-label="Back to Home"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><div class="flex"><img alt="" src="/icons/Spotify.png">Spotify</div><button id="musicFull" class="square" aria-label="Full screen"></button></div>
 </main>
@@ -164,6 +173,7 @@
  </div>
 </div>
 <div id="toast" role="status" hidden></div>
+<script src="/symbols.js?v=__VERSION__"></script>
 <script src="/dashboard.js?v=__VERSION__"></script>
 </body>
 </html>
