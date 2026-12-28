@@ -1,4 +1,5 @@
 psutil>=7
+segno>=1.6.6
 pycaw>=20260927
 winrt-runtime>=4,<5
 winrt-Windows.Foundation

@@ -10,6 +10,7 @@ function fit(){
 }
 window.addEventListener('resize',fit);
 fit();
+if(location.hash)history.replaceState(null,'','/'); // A paired tablet scanned the QR code again.
 
   function make(tag, cls, text) {
     var e = document.createElement(tag);

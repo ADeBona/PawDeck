@@ -1,6 +1,6 @@
 @echo off
 cd /d "%~dp0"
-if not exist ".venv\ready-v1.txt" (
+if not exist ".venv\ready-v2.txt" (
     echo Run Start-PawDeck.bat first.
     pause
     exit /b 1

@@ -11,7 +11,7 @@ FILES = (
     "app/launchers.py", "app/start_menu.py", "app/network.py", "app/ets2.py", "app/minecraft.py",
     "app/minecraft-folders.example.json", "app/icons/PawDeck.png",
     "app/web/dashboard.html", "app/web/dashboard.css", "app/web/dashboard.js",
-    "app/web/pair.html",
+    "app/web/pair.html", "app/web/connect.html",
     "integrations/ets2/build.ps1", "integrations/ets2/PawDeckTelemetry.cpp",
     "integrations/ets2/SCS-license.txt", "integrations/ets2/PawDeckTelemetry.dll",
     "integrations/minecraft/build.ps1", "integrations/minecraft/fabric.mod.json",
