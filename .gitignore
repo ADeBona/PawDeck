@@ -18,6 +18,7 @@
 app/icons/*
 !app/icons/PawDeck.png
 app/minecraft-folders.json
+app/buttons.json
 /work/
 /outputs/
 dist/

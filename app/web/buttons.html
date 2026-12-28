@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PawDeck buttons</title>
+<link rel="icon" type="image/png" href="/icons/PawDeck.png">
+<style>
+:root{--bg:#101215;--surface:#1a1d22;--line:#30353d;--key:#272c34;--text:#f4f6fb;--soft:#aab1bf;--accent:#8eefca;--red:#ff9d98}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--text);font:16px/1.4 'Segoe UI',Roboto,system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit;border:0;border-radius:10px;background:var(--key)}
+button{cursor:pointer;padding:0 16px;height:42px}
+button:hover{background:#323842}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{height:42px;padding:0 12px;border:1px solid var(--line);min-width:0}
+textarea{height:auto;padding:9px 12px;resize:vertical}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+header{display:flex;align-items:center;gap:16px;max-width:1240px;margin:auto;padding:26px 28px 20px}
+header img{width:52px;height:52px;padding:4px;border-radius:14px;background:var(--accent)}
+h1{font-size:26px;font-weight:600}
+h2{font-size:18px;font-weight:600}
+header p,.hint{color:var(--soft);font-size:15px}
+#state{margin-left:auto;color:var(--soft);text-align:right}
+#state.bad{color:var(--red)}
+.primary{background:var(--accent);color:#10181a;font-weight:600}
+.primary:hover{background:#a6f5d8}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:26px;align-items:start;max-width:1240px;margin:auto;padding:0 28px 40px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px;margin-bottom:26px}
+#grid button{--tone:var(--accent);height:112px;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--surface);border:2px solid transparent;border-radius:16px;font-weight:500;font-size:15px}
+#grid button svg{width:36px;height:36px;margin-bottom:8px;color:var(--tone)}
+#grid button span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#grid button[aria-pressed=true]{border-color:var(--accent)}
+#grid button.over{border-color:var(--soft)}
+#grid #add{border:2px dashed #434a55;background:none;color:var(--soft)}
+#grid #add svg{color:var(--soft)}
+#examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#examples button{height:36px;font-size:15px}
+form{padding:22px 24px 24px;border-radius:20px;background:var(--surface);border:1px solid #292d34}
+form label,form h2{display:block;margin:0 0 8px}
+form>*+label,form>*+h2{margin-top:22px}
+#name{width:100%;font-size:18px}
+#symbols{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
+#symbols button{height:44px;padding:0;display:flex;align-items:center;justify-content:center;background:none;color:var(--soft)}
+#symbols button:hover{background:var(--key)}
+#symbols button[aria-pressed=true]{background:var(--key);color:var(--text);box-shadow:inset 0 0 0 2px var(--accent)}
+#colors{display:flex;flex-wrap:wrap;gap:12px}
+#colors button{width:36px;height:36px;padding:0;border-radius:50%}
+#colors button[aria-pressed=true]{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--text)}
+.step{display:grid;grid-template-columns:138px minmax(0,1fr) 42px;gap:8px;margin-bottom:12px}
+.step>.remove{padding:0;display:flex;align-items:center;justify-content:center;background:none;color:var(--soft)}
+.step .value>input,.step textarea{width:100%}
+.step .hint{margin-top:5px}
+.keys{display:flex;flex-wrap:wrap;gap:6px}
+.keys button{padding:0 11px}
+.keys button[aria-pressed=true]{background:var(--accent);color:#10181a;font-weight:600}
+.keys input{flex:1 1 120px;text-align:center;cursor:pointer}
+.keys select{flex:1 1 120px}
+.wait{display:flex;align-items:center;gap:10px}
+.wait input{width:90px!important}
+#tools{display:flex;gap:8px;margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
+#tools button{display:flex;align-items:center;gap:8px}
+#remove{margin-left:auto;color:var(--red)}
+#empty{padding:46px 30px;border:1px dashed #434a55;border-radius:20px;text-align:center;color:var(--soft)}
+@media (max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+ <img src="/icons/PawDeck.png" alt="">
+ <div><h1>Buttons</h1><p>They appear on the Buttons page of every paired tablet.</p></div>
+ <span id="state" role="status"></span>
+ <button id="save" class="primary" disabled>Save</button>
+</header>
+<main>
+ <section>
+  <div id="grid"></div>
+  <h2>Start from an example</h2>
+  <div id="examples"></div>
+ </section>
+ <p id="empty">Create a button, or choose an example.</p>
+ <form id="form" hidden onsubmit="return false">
+  <label for="name">Name</label>
+  <input id="name" maxlength="24" autocomplete="off" spellcheck="false">
+  <h2>Symbol</h2><div id="symbols"></div>
+  <h2>Color</h2><div id="colors"></div>
+  <h2>When you tap it</h2><div id="steps"></div>
+  <button type="button" id="addStep">Add a step</button>
+  <div id="tools">
+   <button type="button" id="left" aria-label="Move left"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+   <button type="button" id="right" aria-label="Move right"><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+   <button type="button" id="remove">Delete button</button>
+  </div>
+ </form>
+</main>
+<script src="/symbols.js"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const svg=path=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';
+const MODIFIERS=[['ControlLeft','Ctrl'],['ShiftLeft','Shift'],['AltLeft','Alt'],['MetaLeft','Win']];
+// Keys that a browser cannot always read when you press them.
+const OTHERS={PrintScreen:'Print Screen',Tab:'Tab',Pause:'Pause',ScrollLock:'Scroll Lock',CapsLock:'Caps Lock',NumLock:'Num Lock',Insert:'Insert',ContextMenu:'Menu',
+ MediaPlayPause:'Play or pause',MediaTrackNext:'Next track',MediaTrackPrevious:'Previous track',MediaStop:'Stop',AudioVolumeUp:'Volume up',AudioVolumeDown:'Volume down',AudioVolumeMute:'Mute'};
+for(let n=13;n<25;n++)OTHERS['F'+n]='F'+n;
+const NAMES={' ':'Space',Escape:'Esc',ArrowUp:'Up',ArrowDown:'Down',ArrowLeft:'Left',ArrowRight:'Right',PageUp:'Page Up',PageDown:'Page Down'};
+const EXAMPLES=[
+ {name:'Screenshot',symbol:'scissors',color:'#83c5ff',steps:[{keys:['MetaLeft','ShiftLeft','KeyS'],label:'S'}]},
+ {name:'Show desktop',symbol:'monitor',color:'#b7a3ff',steps:[{keys:['MetaLeft','KeyD'],label:'D'}]},
+ {name:'Task Manager',symbol:'eye',color:'#ff968c',steps:[{keys:['ControlLeft','ShiftLeft','Escape'],label:'Esc'}]},
+ {name:'Downloads',symbol:'folder',color:'#ffbf69',steps:[{open:'%USERPROFILE%\\Downloads'}]},
+ {name:'YouTube',symbol:'play',color:'#ff968c',steps:[{open:'https://www.youtube.com/'}]},
+ {name:'New note',symbol:'file',color:'#ffe589',steps:[{open:'%WINDIR%\\notepad.exe'},{wait:1.5},{text:'To do:\n- '}]}
+];
+let list=[],current=-1,saved='[]',limits=[20,12],known=[];
+
+function mark(message,bad){
+ const dirty=JSON.stringify(list)!==saved;
+ $('save').disabled=!dirty;
+ $('state').textContent=message||(dirty?'Not saved yet':list.length?'Saved':'');
+ $('state').classList.toggle('bad',!!bad);
+}
+function drawGrid(){
+ const grid=$('grid');grid.textContent='';
+ list.forEach((item,i)=>{
+  const b=document.createElement('button');
+  b.innerHTML=svg(SYMBOLS[item.symbol]||SYMBOLS.star)+'<span></span>';
+  b.lastChild.textContent=item.name||'No name';
+  if(item.color)b.style.setProperty('--tone',item.color);
+  b.setAttribute('aria-pressed',String(i===current));
+  b.onclick=()=>select(i);
+  b.draggable=true;
+  b.ondragstart=e=>{e.dataTransfer.setData('text/plain',String(i));e.dataTransfer.effectAllowed='move';};
+  b.ondragover=e=>{e.preventDefault();b.classList.add('over');};
+  b.ondragleave=()=>b.classList.remove('over');
+  b.ondrop=e=>{e.preventDefault();const from=Number(e.dataTransfer.getData('text/plain'));if(list[from])move(from,i);};
+  grid.appendChild(b);
+ });
+ const add=document.createElement('button');
+ add.id='add';add.innerHTML=svg('M12 5v14M5 12h14')+'<span>New button</span>';add.disabled=list.length>=limits[0];
+ add.onclick=()=>create({name:'',symbol:'star',color:'',steps:[{open:''}]});
+ grid.appendChild(add);
+}
+function create(item){
+ if(list.length>=limits[0])return mark('You can have up to '+limits[0]+' buttons.',true);
+ list.push(JSON.parse(JSON.stringify(item)));select(list.length-1);mark();
+ if(!item.name)$('name').focus();
+}
+function move(from,to){
+ if(to<0||to>=list.length)return;
+ list.splice(to,0,list.splice(from,1)[0]);select(to);mark();
+}
+function select(i){
+ current=i;
+ const item=list[i];
+ $('form').hidden=!item;$('empty').hidden=!!item;
+ drawGrid();
+ if(!item)return;
+ $('name').value=item.name;
+ $('left').disabled=i===0;$('right').disabled=i===list.length-1;
+ drawChoices();drawSteps();
+}
+function changed(){drawGrid();mark();}
+function drawChoices(){
+ const item=list[current];
+ for(const b of $('symbols').children)b.setAttribute('aria-pressed',String(b.value===item.symbol));
+ for(const b of $('colors').children)b.setAttribute('aria-pressed',String(b.value===item.color));
+}
+const TYPES={open:['Open',()=>({open:''})],keys:['Press keys',()=>({keys:[],label:''})],text:['Type text',()=>({text:''})],wait:['Wait',()=>({wait:1})]};
+function drawSteps(){
+ const steps=list[current].steps,box=$('steps');box.textContent='';
+ steps.forEach((step,i)=>{
+  const kind=Object.keys(TYPES).find(k=>k in step),row=document.createElement('div'),type=document.createElement('select'),value=document.createElement('div'),remove=document.createElement('button');
+  row.className='step';value.className='value';
+  type.setAttribute('aria-label','Step '+(i+1));
+  for(const k in TYPES)type.add(new Option(TYPES[k][0],k,false,k===kind));
+  type.onchange=()=>{steps[i]=TYPES[type.value][1]();drawSteps();mark();};
+  remove.type='button';remove.className='remove';remove.innerHTML=svg('M6 6l12 12M6 18 18 6');remove.setAttribute('aria-label','Remove step '+(i+1));
+  remove.disabled=steps.length===1;
+  remove.onclick=()=>{steps.splice(i,1);drawSteps();mark();};
+  FIELDS[kind](value,step);
+  if(steps.findIndex(other=>kind in other)===i&&HINTS[kind]){
+   const p=document.createElement('p');p.className='hint';p.textContent=HINTS[kind];value.appendChild(p);
+  }
+  row.append(type,value,remove);box.appendChild(row);
+ });
+ $('addStep').disabled=steps.length>=limits[1];
+}
+const HINTS={
+ open:'A link, or the path of a file, a folder or a program. In File Explorer, right-click it, choose Copy as path and paste it here.',
+ keys:'Sent to the window in front of you. Turn on Ctrl, Shift, Alt or Win, click the field and press the last key.',
+ text:'Typed in the window in front of you.'
+};
+const FIELDS={
+ open(box,step){
+  const input=document.createElement('input');
+  input.value=step.open;input.placeholder='https://example.com or C:\\Games';input.spellcheck=false;input.setAttribute('aria-label','Link or path');
+  input.oninput=()=>{step.open=input.value;mark();};
+  box.appendChild(input);
+ },
+ text(box,step){
+  const area=document.createElement('textarea');
+  area.rows=2;area.maxLength=500;area.value=step.text;area.setAttribute('aria-label','Text to type');
+  area.oninput=()=>{step.text=area.value;mark();};
+  box.appendChild(area);
+ },
+ wait(box,step){
+  const label=document.createElement('div'),input=document.createElement('input');
+  label.className='wait';input.type='number';input.min=.1;input.max=10;input.step=.1;input.value=step.wait;input.setAttribute('aria-label','Seconds');
+  input.oninput=()=>{step.wait=Number(input.value);mark();};
+  label.append(input,'seconds');box.appendChild(label);
+ },
+ keys(box,step){
+  const row=document.createElement('div'),input=document.createElement('input'),more=document.createElement('select');
+  const main=()=>step.keys.find(k=>!MODIFIERS.some(m=>m[0]===k));
+  row.className='keys';
+  const chips=MODIFIERS.map(([code,name])=>{
+   const b=document.createElement('button');b.type='button';b.textContent=name;
+   b.onclick=()=>set(MODIFIERS.map(m=>m[0]).filter(c=>c===code?!step.keys.includes(c):step.keys.includes(c)),main(),step.label);
+   row.appendChild(b);return b;
+  });
+  function set(held,key,label){step.keys=held.concat(key||[]);step.label=label||'';paint();mark();}
+  function paint(){
+   chips.forEach((b,i)=>b.setAttribute('aria-pressed',String(step.keys.includes(MODIFIERS[i][0]))));
+   input.value=main()?step.label||main():'';more.value=main() in OTHERS?main():'';
+  }
+  input.readOnly=true;input.placeholder='Press a key';input.setAttribute('aria-label','Key');
+  input.onkeydown=e=>{
+   if(e.code==='Tab')return;
+   e.preventDefault();
+   if(e.repeat||!known.includes(e.code))return;
+   const held=[[e.ctrlKey,'ControlLeft'],[e.shiftKey,'ShiftLeft'],[e.altKey,'AltLeft'],[e.metaKey,'MetaLeft']].filter(m=>m[0]).map(m=>m[1]);
+   if(/^(Control|Shift|Alt|Meta)/.test(e.code))return set(held,main(),step.label);
+   const name=/^Numpad/.test(e.code)?'Num '+e.key:NAMES[e.key]||(e.key.length===1?(e.key==='Dead'?e.code:e.key.toUpperCase()):e.key);
+   set(held.length?held:step.keys.filter(k=>k!==main()),e.code,/^(Key|Digit)/.test(e.code)&&held.length?e.code.replace(/Key|Digit/,''):name);
+  };
+  more.add(new Option('Other keys…',''));
+  for(const code in OTHERS)more.add(new Option(OTHERS[code],code));
+  more.setAttribute('aria-label','Other keys');
+  more.onchange=()=>set(step.keys.filter(k=>k!==main()),more.value,OTHERS[more.value]);
+  row.append(input,more);box.appendChild(row);paint();
+ }
+};
+for(const key in SYMBOLS){
+ const b=document.createElement('button');b.type='button';b.value=key;b.title=key;b.setAttribute('aria-label',key);b.innerHTML=svg(SYMBOLS[key]);
+ b.onclick=()=>{list[current].symbol=key;drawChoices();changed();};
+ $('symbols').appendChild(b);
+}
+EXAMPLES.forEach(item=>{
+ const b=document.createElement('button');b.textContent=item.name;b.onclick=()=>create(item);$('examples').appendChild(b);
+});
+$('name').oninput=e=>{list[current].name=e.target.value;changed();};
+$('addStep').onclick=()=>{list[current].steps.push({open:''});drawSteps();mark();};
+$('left').onclick=()=>move(current,current-1);
+$('right').onclick=()=>move(current,current+1);
+$('remove').onclick=()=>{list.splice(current,1);select(Math.min(current,list.length-1));mark();};
+$('save').onclick=()=>{
+ $('save').disabled=true;
+ fetch('/api/editor',{method:'POST',headers:{'Content-Type':'application/json','X-Deck':'1'},body:JSON.stringify({buttons:list})})
+ .then(r=>r.json().then(d=>{if(!r.ok)throw new Error(d.error);return d;}))
+ .then(d=>{list=d.buttons;saved=JSON.stringify(list);select(Math.min(current,list.length-1));mark();})
+ .catch(e=>mark(e instanceof TypeError?'PawDeck is not running.':e.message,true));
+};
+window.addEventListener('beforeunload',e=>{if(JSON.stringify(list)!==saved)e.preventDefault();});
+fetch('/api/editor').then(r=>{if(!r.ok)throw new Error();return r.json();}).then(d=>{
+ limits=d.limits;known=d.keys;
+ list=d.buttons.map(({name,symbol,color,steps})=>({name,symbol,color,steps}));saved=JSON.stringify(list);
+ d.colors.forEach((color,i)=>{
+  const b=document.createElement('button');b.type='button';b.value=color;b.style.background=color||'conic-gradient(#8eefca,#83c5ff,#b7a3ff,#ff9ec7,#ffbf69,#8eefca)';
+  b.title=color?['Mint','Sky','Lavender','Pink','Coral','Orange','Yellow','Lime'][i-1]:'Color of the panel';b.setAttribute('aria-label',b.title);
+  b.onclick=()=>{list[current].color=color;drawChoices();changed();};
+  $('colors').appendChild(b);
+ });
+ select(list.length?0:-1);mark();
+}).catch(()=>mark('PawDeck did not send the buttons. Reload the page.',true));
+})();
+</script>
+</body>
+</html>

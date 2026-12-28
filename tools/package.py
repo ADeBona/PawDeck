@@ -6,10 +6,11 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
     "README.md", "requirements.txt",
-    "Start-PawDeck.bat", "Enable-Startup.bat", "Show-PIN.bat",
+    "Start-PawDeck.bat", "Enable-Startup.bat", "Show-PIN.bat", "Edit-Buttons.bat",
     "app/server.py", "app/windows_controls.py", "app/windows_icons.py",
     "app/launchers.py", "app/start_menu.py", "app/network.py", "app/ets2.py", "app/minecraft.py",
     "app/minecraft-folders.example.json", "app/icons/PawDeck.png",
+    "app/custom.py", "app/web/buttons.html", "app/web/symbols.js",
     "app/web/dashboard.html", "app/web/dashboard.css", "app/web/dashboard.js",
     "app/web/pair.html", "app/web/connect.html",
     "integrations/ets2/build.ps1", "integrations/ets2/PawDeckTelemetry.cpp",

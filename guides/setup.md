@@ -47,6 +47,7 @@ PawDeck uses unencrypted HTTP. A paired browser can use the enabled controls and
 | `app/config.json` | Name, theme, color, launcher row, port, preferred media player, sensor URL and temperature thresholds |
 | `app/secrets.json` | Pairing PIN and browser session token |
 | `app/minecraft-folders.json` | Optional private game directories |
+| `app/buttons.json` | Your own buttons. Copy this file too when you update |
 | `app/deck.log` | Local diagnostic log, including address information |
 | `app/icons/` | Generated launcher icons and the supplied cat logo |
 | `config/pawdeck-<pid>.json` in a game folder | Temporary Easy Place and Pick Block state written by the optional Fabric client mod |
