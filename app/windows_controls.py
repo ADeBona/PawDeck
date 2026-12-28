@@ -14,14 +14,13 @@ from datetime import datetime, timezone
 
 import psutil
 import windows_icons
-from launchers import APPS, APP_EXES, APPS_FOLDER, QUICK_LAUNCH
+from launchers import APPS, APP_EXES, QUICK_LAUNCH, START, locate
 import base64
 
 
 # Set before importing comtypes. WinRT calls run on a single COM worker.
 sys.coinit_flags = 0  # COINIT_MULTITHREADED
 
-NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 APP_NAMES = {"spotify": "Spotify", "chrome": "Chrome", "msedge": "Edge", "firefox": "Firefox",
              "308046b0af4a39cb": "Firefox", "discord": "Discord", "vlc": "VLC", "steam": "Steam",
              "steamwebhelper": "Steam", "brave": "Brave", "opera": "Opera"}
@@ -75,6 +74,36 @@ class Artwork:
             key = hashlib.sha1(data).hexdigest()[:16]
             self._art, self._art_key = (key, (data, kind)), key
 
+class Nvidia:
+    """Read the first GPU from the driver library, without starting nvidia-smi during a game."""
+    def __init__(self):
+        for folder in (os.path.join(os.environ["WINDIR"], "System32"),
+                       os.path.join(os.environ.get("ProgramW6432", ""), "NVIDIA Corporation", "NVSMI")):
+            path = os.path.join(folder, "nvml.dll")
+            if os.path.isfile(path):
+                break
+        else:
+            raise FileNotFoundError("nvml.dll")
+        lib = self._lib = ctypes.WinDLL(path)
+        lib.nvmlDeviceGetHandleByIndex_v2.argtypes = [ctypes.c_uint, ctypes.c_void_p]
+        lib.nvmlDeviceGetUtilizationRates.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+        lib.nvmlDeviceGetTemperature.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p]
+        self._device = ctypes.c_void_p()
+        self._check(lib.nvmlInit_v2())
+        self._check(lib.nvmlDeviceGetHandleByIndex_v2(0, ctypes.byref(self._device)))
+
+    @staticmethod
+    def _check(code):
+        if code:
+            raise OSError(f"NVML error {code}")
+
+    def read(self):
+        rates, temp = (ctypes.c_uint * 2)(), ctypes.c_uint()  # GPU and memory load, then degrees
+        self._check(self._lib.nvmlDeviceGetUtilizationRates(self._device, rates))
+        self._check(self._lib.nvmlDeviceGetTemperature(self._device, 0, ctypes.byref(temp)))
+        return float(rates[0]), float(temp.value)
+
+
 class Backend:
     def __init__(self, config):
         self.config = config
@@ -85,7 +114,7 @@ class Backend:
         self._audio = self._media_api = self._streams = None
         self._manager = None
         self._speakers, self._speakers_at = None, 0.0
-        self._net, self._smi_ok, self._lhm_retry = None, True, 0.0
+        self._net, self._gpu, self._gpu_retry, self._lhm_retry = None, None, 0.0, 0.0
         self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         self._stats_lock = threading.Lock()
         psutil.cpu_percent(None)
@@ -305,17 +334,13 @@ class Backend:
         return max((v for _, v in group), default=None)
 
     def _nvidia(self):
-        if not self._smi_ok:
+        if time.monotonic() < self._gpu_retry:
             return None
         try:
-            r = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu", "--format=csv,noheader,nounits"],
-                               capture_output=True, text=True, timeout=4, creationflags=NO_WINDOW)
-            load, temp = (float(x) for x in r.stdout.splitlines()[0].split(","))
-            return load, temp
-        except FileNotFoundError:
-            self._smi_ok = False
-        except (OSError, ValueError, IndexError, subprocess.TimeoutExpired):
-            pass
+            self._gpu = self._gpu or Nvidia()
+            return self._gpu.read()
+        except (OSError, AttributeError):
+            self._gpu, self._gpu_retry = None, time.monotonic() + 60
         return None
 
     def stats(self):
@@ -529,7 +554,7 @@ def window_action(action,key):
         return "Minimize · "+key
 
 def launch(key):
-    target=APPS[key]
+    if key not in APPS: raise KeyError(key)
     with launch_lock:
         h=main_window(key)
         if h:
@@ -538,23 +563,28 @@ def launch(key):
             return
         now=time.monotonic()
         if now-recent_launch.get(key,-100)>12:
+            target=locate(key)
+            if not target: raise RuntimeError(key+' is not installed on this PC.')
             recent_launch[key]=now
             try:
-                if key in APPS_FOLDER:
-                    subprocess.Popen([os.path.join(os.environ['WINDIR'],'explorer.exe'), 'shell:AppsFolder\\'+target])
+                if target.startswith(START):
+                    subprocess.Popen([os.path.join(os.environ['WINDIR'],'explorer.exe'), target])
                 else:
                     os.startfile(target)
             except OSError:
                 recent_launch.pop(key,None)
                 raise RuntimeError('Could not start '+key)
 
-    for _ in range(65):
+    # A new window can be replaced while its app starts, as Settings does, so look for it again.
+    until=time.monotonic()+10
+    h=None
+    while time.monotonic()<until:
         time.sleep(.15)
         h=main_window(key)
-        if h:
+        if h and activate(h):
             recent_launch.pop(key,None)
-            if not activate(h): raise RuntimeError('Windows could not activate '+key)
             return
+    if h: raise RuntimeError('Windows could not activate '+key)
     return 'Launch requested. The window for '+key+' is not available yet.'
 
 class KeyboardEvent(ctypes.Structure):

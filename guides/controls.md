@@ -4,10 +4,10 @@
 
 ## Home
 
-- **Quick launch** starts an app or asks Windows to bring its existing window forward. The supplied row contains Discord, Spotify, Telegram, Brave, Steam, Epic Games, Files and Settings. Hold an icon to minimize or request a normal window close. Save work when prompted on the PC. Some apps stay in the tray.
+- **Quick launch** starts an app or asks Windows to bring its existing window forward. The supplied row contains Discord, Spotify, Telegram, Brave, Steam, Epic Games, Files and Settings. Microsoft Store and desktop versions both work. A tile tells you if its app is not installed. Hold an icon to minimize or request a normal window close. Save work when prompted on the PC. Some apps stay in the tray.
 - **Mixer** controls master volume and active Windows audio sessions. Tap the speaker or an app icon to mute or unmute. Apps with multiple sessions under the same executable share a row. Play audio first if a row is missing.
 - **Now playing** follows Windows media sessions, favoring a playing session and the preferred player. Use the Spotify panel to target Spotify specifically.
-- **Performance** shows CPU and RAM usage and network throughput. The optional [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) web server can supply CPU temperatures and compatible GPU readings. PawDeck checks `http://127.0.0.1:8085/data.json` by default. Keep the sensor service local. On supported NVIDIA systems, `nvidia-smi` can provide GPU load and temperature. There is no FPS counter.
+- **Performance** shows CPU and RAM usage and network throughput. The optional [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) web server can supply CPU temperatures and compatible GPU readings. PawDeck checks `http://127.0.0.1:8085/data.json` by default. Keep the sensor service local. On NVIDIA systems, PawDeck reads GPU load and temperature from the driver. There is no FPS counter.
 - **Clock and date** follow the tablet. The connection indicator reflects communication with the PC. Media and sensor polling pause when paired browsers stop requesting state.
 
 ## Appearance
@@ -73,7 +73,7 @@ The telemetry plugin reports parking lights, low beams, high beams, engine, wipe
 | Installation | Folder detection |
 | --- | --- |
 | Standard Minecraft Java | `%APPDATA%\.minecraft` is checked automatically after the game creates its files. |
-| Prism | PawDeck checks `Documents\PrismLauncher\instances\<profile>\minecraft` and `.minecraft` with a sibling `instance.cfg`. The **Open Prism** button appears only if the expected launcher executable exists. |
+| Prism | PawDeck checks the installed launcher’s data in `%APPDATA%\PrismLauncher`, a portable copy in `Documents\PrismLauncher` and the instance folder chosen in Prism’s settings. Each profile needs `instance.cfg` next to its `minecraft` or `.minecraft` folder. The **Open Prism** button appears only if the launcher is found. |
 | Custom profiles and other launchers | Register the actual game folder on the PC. Java must use that directory as its working directory. Launchers that set a different working directory may not be detected. |
 
 ### Add a game folder

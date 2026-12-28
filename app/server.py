@@ -8,7 +8,6 @@ import logging
 import logging.handlers
 import os
 import secrets
-import socket
 import sys
 import threading
 import time
@@ -16,6 +15,7 @@ import urllib.parse
 import ets2
 import minecraft
 from launchers import ICON_NAMES
+from network import lan_addresses
 from windows_controls import Backend
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -360,37 +360,31 @@ class Server(ThreadingHTTPServer):
     allow_reuse_address = os.name != "nt"
 
 
-def lan_ip():
-    """Select the local route without transmitting UDP data."""
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+def follow_network(servers):
+    """Serve the current local addresses. Keep the last ones while the PC is offline."""
+    wanted = guarded(lan_addresses, [])
+    for ip in wanted:
+        if ip in servers:
+            continue
         try:
-            s.connect(("192.0.2.1", 9))
-            ip = s.getsockname()[0]
-        except OSError:
-            return None
-    addr = ipaddress.ip_address(ip)
-    return ip if addr.is_private and not addr.is_loopback else None
+            servers[ip] = Server((ip, PORT), Handler)
+        except OSError as e:
+            log.warning("[network] %s: %s", ip, e)
+            continue
+        allowed_hosts.add(f"{ip}:{PORT}")
+        threading.Thread(target=servers[ip].serve_forever, daemon=True).start()
+        log.info("Open this address on the tablet http://%s:%s", ip, PORT)
+    for ip in [ip for ip in servers if wanted and ip not in wanted]:
+        old = servers.pop(ip)
+        allowed_hosts.discard(f"{ip}:{PORT}")
+        old.shutdown()
+        old.server_close()
 
 
 def lan_loop():
-    """Rebind when the network interface changes."""
-    current, server = None, None
+    servers = {}
     while True:
-        ip = lan_ip()
-        if ip and ip != current:
-            try:
-                new = Server((ip, PORT), Handler)
-            except OSError as e:
-                log.warning("[network] %s: %s", ip, e)
-            else:
-                if server:
-                    allowed_hosts.discard(f"{current}:{PORT}")
-                    server.shutdown()
-                    server.server_close()
-                current, server = ip, new
-                allowed_hosts.add(f"{ip}:{PORT}")
-                threading.Thread(target=server.serve_forever, daemon=True).start()
-                log.info("Open this address on the tablet http://%s:%s", ip, PORT)
+        follow_network(servers)
         time.sleep(10)
 
 

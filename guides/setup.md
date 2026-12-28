@@ -58,7 +58,7 @@ Keep configuration, secrets, backups, logs and personal paths out of shared copi
 | Symptom | What to check |
 | --- | --- |
 | Batch file exits or package installation fails | Confirm the 64-bit Python version and internet access. Run from a writable, fully extracted folder. Check the first error in the console. |
-| The tablet cannot connect | Try the PC loopback address on the PC first. On the tablet, use the PC’s printed LAN address. Check the private firewall profile, guest isolation, VPN and whether the PC’s address changed. |
+| The tablet cannot connect | Try the PC loopback address on the PC first. On the tablet, use the PC’s printed LAN address. PawDeck prints one for each local network with a router and skips VPN adapters. Check the private firewall profile, guest isolation and whether the PC’s address changed. Some VPN apps block local devices until you allow LAN access in their settings. |
 | The port is busy | Check for another PawDeck instance. If needed, stop the server, change `port` in `app/config.json` to an unused port, then restart and update the bookmark and firewall rule. |
 | Pairing fails | Reread `Show-PIN.bat` in the running installation. After five failed attempts, wait a minute. Allow cookies and use the exact host and port shown. |
 | A tile shows a cat or fails to open | Check the installed app ID and icon location. Follow the [launcher example](customize.md#edit-the-launcher-row). |

@@ -1,22 +1,33 @@
 """Edit the launcher row here on the host computer, then restart PawDeck."""
+import ctypes
 import os
+import re
+import shutil
+import winreg
 
 # Choose up to eight entries below. Their order is the order on the tablet.
 QUICK_LAUNCH = (
     "Discord", "Spotify", "Telegram", "Brave", "Steam", "Epic Games", "Files", "Settings"
 )
 
-# Only the host can define launch targets. Use an installed app ID for APPS_FOLDER,
-# or a fixed shortcut path, executable or registered URI for the other entries.
-APPS_FOLDER = {"Discord", "Spotify", "Telegram", "Brave"}
+# Only the host can define launch targets. List the places where an app may be installed,
+# best first. PawDeck uses the first one that exists on this PC. A target can be
+#   START + an app ID from Get-StartApps     brave.exe, found where its installer registered it
+#   a full path, with %VARIABLES% if needed  a URI such as steam://open/main
+START = "shell:AppsFolder\\"
 APPS = {
-    'Discord': 'com.squirrel.Discord.Discord',
-    'Spotify': 'SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify',
-    'Telegram': 'TelegramMessengerLLP.TelegramDesktop_t4vj0pshhgkwm!Telegram.TelegramDesktop.Store',
-    'Brave': 'Brave.76TJ7K5IH6LX2SG2UDK2B4RXZM',
-    'Steam': 'steam://open/main',
-    'Epic Games': os.path.join(os.environ['APPDATA'],'Microsoft','Windows','Start Menu','Programs','Epic Games Launcher.lnk'),
-    'Files': 'explorer.exe', 'Settings': 'ms-settings:'
+    'Discord': (START+'com.squirrel.Discord.Discord',
+                r'%APPDATA%\Microsoft\Windows\Start Menu\Programs\Discord Inc\Discord.lnk'),
+    'Spotify': (START+'SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify',
+                r'%APPDATA%\Spotify\Spotify.exe', 'spotify:'),
+    'Telegram': (START+'TelegramMessengerLLP.TelegramDesktop_t4vj0pshhgkwm!Telegram.TelegramDesktop.Store',
+                 r'%APPDATA%\Telegram Desktop\Telegram.exe', 'tg:'),
+    'Brave': ('brave.exe',),
+    'Steam': ('steam://open/main',),
+    'Epic Games': (r'%APPDATA%\Microsoft\Windows\Start Menu\Programs\Epic Games Launcher.lnk',
+                   r'%PROGRAMDATA%\Microsoft\Windows\Start Menu\Programs\Epic Games Launcher.lnk',
+                   'com.epicgames.launcher://'),
+    'Files': ('explorer.exe',), 'Settings': ('ms-settings:',)
 }
 
 # Lowercase executable names without .exe for focus, minimize and close.
@@ -33,3 +44,59 @@ if (not 1 <= len(QUICK_LAUNCH) <= 8 or len(set(QUICK_LAUNCH)) != len(QUICK_LAUNC
     raise ValueError("Check QUICK_LAUNCH, APPS and APP_EXES in app/launchers.py.")
 
 ICON_NAMES = {key.replace(" ", "") for key in APPS} | {"PawDeck"}
+
+
+def start_app(target):
+    """Report whether the Start menu knows this app ID."""
+    shell, ole = ctypes.windll.shell32, ctypes.windll.ole32
+    shell.SHParseDisplayName.argtypes = [ctypes.c_wchar_p, ctypes.c_void_p, ctypes.c_void_p,
+                                         ctypes.c_ulong, ctypes.c_void_p]
+    ole.CoTaskMemFree.argtypes = [ctypes.c_void_p]
+    joined = ole.CoInitializeEx(None, 2) >= 0
+    item = ctypes.c_void_p()
+    try:
+        return shell.SHParseDisplayName(target, None, ctypes.byref(item), 0, None) == 0
+    finally:
+        if item:
+            ole.CoTaskMemFree(item)
+        if joined:
+            ole.CoUninitialize()
+
+
+def registered_exe(name):
+    """Find an executable in the App Paths that installers write, then in PATH."""
+    for root in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        try:
+            path = winreg.QueryValue(root, r"Software\Microsoft\Windows\CurrentVersion\App Paths" + "\\" + name)
+        except OSError:
+            continue
+        path = os.path.expandvars(path.strip('" '))
+        if os.path.isfile(path):
+            return path
+    return shutil.which(name)
+
+
+def registered_uri(scheme):
+    try:
+        winreg.CloseKey(winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, scheme))
+        return True
+    except OSError:
+        return False
+
+
+def locate(name):
+    """Return the first launch target of an app that exists on this PC."""
+    targets = APPS[name]
+    for target in (targets,) if isinstance(targets, str) else targets:
+        if target.startswith(START):
+            if start_app(target):
+                return target
+        elif re.match(r"[A-Za-z][A-Za-z0-9+.-]+:", target):
+            if registered_uri(target.partition(":")[0]):
+                return target
+        else:
+            path = os.path.expandvars(target)
+            path = path if os.path.isabs(path) else registered_exe(path)
+            if path and os.path.exists(path):
+                return path
+    return None
