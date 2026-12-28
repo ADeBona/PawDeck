@@ -4,7 +4,7 @@
 
 ## Home
 
-- **Quick launch** starts an app or asks Windows to bring its existing window forward. The supplied row contains Discord, Spotify, Telegram, Brave, Steam, Epic Games, Files and Settings. Microsoft Store and desktop versions both work. A tile tells you if its app is not installed. Hold an icon to minimize or request a normal window close. Save work when prompted on the PC. Some apps stay in the tray.
+- **Quick launch** starts an app or asks Windows to bring its existing window forward. The supplied row contains Discord, Spotify, Telegram, Brave, Steam, Epic Games, Files and Settings. To change it, tap the cat and then **Choose apps**. Microsoft Store and desktop versions both work. A tile tells you if its app is not installed. Hold an icon to minimize or request a normal window close. Save work when prompted on the PC. Some apps stay in the tray.
 - **Mixer** controls master volume and active Windows audio sessions. Tap the speaker or an app icon to mute or unmute. Apps with multiple sessions under the same executable share a row. Play audio first if a row is missing.
 - **Now playing** follows Windows media sessions, favoring a playing session and the preferred player. Use the Spotify panel to target Spotify specifically.
 - **Performance** shows CPU and RAM usage and network throughput. The optional [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) web server can supply CPU temperatures and compatible GPU readings. PawDeck checks `http://127.0.0.1:8085/data.json` by default. Keep the sensor service local. On NVIDIA systems, PawDeck reads GPU load and temperature from the driver. There is no FPS counter.
@@ -13,6 +13,12 @@
 ## Appearance
 
 Tap the cat at the top left. Choose a panel name of 1–24 characters, **Dark** or **Light**, then **Album cover** or **Fixed color**. The eight fixed accents are Mint, Sky, Lavender, Pink, Coral, Orange, Yellow and Lime. **Save changes** stores these settings on the PC and updates other paired browsers. **Cancel** discards your preview. The full-screen button toggles the current browser when supported.
+
+### Choose apps
+
+The list shows the apps in the PC’s Start menu, including Microsoft Store apps, web apps installed from Chrome or Edge, and games with a Steam or Epic Games shortcut there. Tap an app to add it, up to eight. Tap one in the row above the list to move or remove it. **Save row** stores the row on the PC and updates other paired browsers. **Default row** brings back the original one.
+
+An app that opens in a Command Prompt, PowerShell or Java window starts from its tile, but PawDeck cannot tell which of those windows belongs to it. The same is true for games started by a launcher other than Steam.
 
 ## Discord
 

@@ -13,8 +13,9 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 import psutil
+import start_menu
 import windows_icons
-from launchers import APPS, APP_EXES, QUICK_LAUNCH, START, locate
+from launchers import APPS, APP_EXES, QUICK_LAUNCH, ROW_LIMIT, START, locate, start_app
 import base64
 
 
@@ -118,6 +119,7 @@ class Backend:
         self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         self._stats_lock = threading.Lock()
         psutil.cpu_percent(None)
+        self.show_row(config.get("apps"))
 
     def _run(self, fn, *args):
         def job():
@@ -384,8 +386,50 @@ class Backend:
         gc.collect()
         ctypes.windll.psapi.EmptyWorkingSet(ctypes.c_void_p(-1))
 
+    def show_row(self, saved):
+        """Show the launcher row saved from the tablet, or the one in launchers.py."""
+        global chosen
+        row, found = [], {}
+        for entry in saved if isinstance(saved, list) else []:
+            if isinstance(entry, str) and entry in APPS:
+                row.append(tile(entry))
+            elif isinstance(entry, dict) and all(isinstance(entry.get(k), str) and entry[k] for k in ("name", "app")):
+                key = start_menu.key(entry["app"])
+                found[key] = entry
+                row.append(tile(key, entry["name"]))
+        chosen = found
+        self.row = row[:ROW_LIMIT] or [tile(name) for name in QUICK_LAUNCH]
+
+    def app_choices(self):
+        """List every app that the row can show, without the Start menu entries of the apps in launchers.py."""
+        own = [name for name in APPS if locate(name)]
+        exes = {exe for name in own for exe in APP_EXES[name]}
+        targets = {target for name in own for target in ((APPS[name],) if isinstance(APPS[name], str) else APPS[name])}
+        rest = [app for app in start_menu.apps(refresh=True) if app["exe"] not in exes and START+app["app"] not in targets
+                and not ("Settings" in own and app["app"].startswith("windows.immersivecontrolpanel_"))]
+        return sorted([tile(name) for name in own] + [tile(app["id"], app["name"]) for app in rest],
+                      key=lambda app: app["name"].casefold())
+
+    def pick(self, ids):
+        """Turn the IDs sent by a tablet into a row to save. Only apps that this PC listed are accepted."""
+        if not isinstance(ids, list) or not 1 <= len(ids) <= ROW_LIMIT or len(set(ids)) != len(ids):
+            raise ValueError()
+        known = {app["id"]: {"name": app["name"], "app": app["app"]} for app in start_menu.apps()}
+        known.update(chosen)
+        known.update({name: name for name in APPS})
+        return [known[key] for key in ids]
+
+    def app_icon(self, key):
+        """Return the icon of an app in the row or in the Start menu."""
+        app = chosen.get(key) or next((app for app in start_menu.apps() if app["id"] == key), None)
+        if app:
+            try:
+                return start_menu.icon(app["app"])
+            except Exception:
+                return None
+
     def context(self):
-        return context()
+        return context(self.row)
 
     def library(self,kind,offset):
         return library_job(kind,offset)
@@ -456,6 +500,26 @@ set_fg = bind(U, 'SetForegroundWindow', W.BOOL, P)
 show_async = bind(U, 'ShowWindowAsync', W.BOOL, P, ctypes.c_int)
 launch_lock = threading.Lock()
 recent_launch = {}
+chosen = {}  # Apps from the Start menu in the launcher row, by ID
+
+def tile(key, name=None):
+    """Describe an app for the tablet. An app in launchers.py is known by its name."""
+    icon = f"/appicon/{key}.png" if name else "/icons/"+key.replace(" ","")+".png"
+    return {"id": key, "name": name or key, "icon": icon}
+
+def app_name(key):
+    return chosen[key]["name"] if key in chosen else key
+
+def app_target(key):
+    if key not in chosen: return locate(key)
+    app = chosen[key]["app"]
+    return start_menu.launch_target(app) if start_app(START+app) else None
+
+def cloaked(h):
+    """Report whether Windows hides a window, such as a suspended Store app."""
+    value = W.DWORD()
+    return ctypes.windll.dwmapi.DwmGetWindowAttribute(P(h),14,ctypes.byref(value),4)==0 and value.value!=0
+
 def window_class(h):
     name=ctypes.create_unicode_buffer(128)
     U.GetClassNameW(P(h),name,128)
@@ -474,7 +538,7 @@ def settings_frame(h):
 
 def main_window(key):
     """Find the top-level application window in Z order."""
-    wanted=APP_EXES[key]
+    wanted=APP_EXES.get(key,())
     hits=[]
     @ctypes.WINFUNCTYPE(W.BOOL,P,P)
     def visit(h,_):
@@ -489,9 +553,12 @@ def main_window(key):
             return True
         if key in ('Discord','Spotify','Brave') and cls!='Chrome_WidgetWin_1':
             return True
-        proc=app_at(h)
-        if proc not in wanted: return True
-        if proc=='applicationframehost' and not settings_frame(h): return True
+        if key in chosen:
+            if cloaked(h) or key not in start_menu.owners(h): return True
+        else:
+            proc=app_at(h)
+            if proc not in wanted: return True
+            if proc=='applicationframehost' and not settings_frame(h): return True
         rect=W.RECT()
         U.GetWindowRect(handle,ctypes.byref(rect))
         if not U.IsIconic(handle) and (rect.right-rect.left<170 or rect.bottom-rect.top<90):
@@ -534,15 +601,16 @@ def activate(h):
     return False
 
 def window_action(action,key):
-    if key not in APPS or action not in ("minimize_app","close_app"): raise KeyError(key)
+    if key not in APPS and key not in chosen or action not in ("minimize_app","close_app"): raise KeyError(key)
+    name=app_name(key)
     with launch_lock:
         h=main_window(key)
-        if not h or app_at(h) not in APP_EXES[key]:
-            raise RuntimeError("No open window for "+key)
+        if not h or key not in chosen and app_at(h) not in APP_EXES[key]:
+            raise RuntimeError("No open window for "+name)
         if not U.IsWindowEnabled(P(h)):
-            raise RuntimeError("Check the dialog for "+key+" on the PC.")
+            raise RuntimeError("Check the dialog for "+name+" on the PC.")
         if action=="minimize_app":
-            if U.IsIconic(P(h)): return key+" is already minimized"
+            if U.IsIconic(P(h)): return name+" is already minimized"
             ok=show_async(h,6)
         else:
 
@@ -550,21 +618,22 @@ def window_action(action,key):
         if not ok: raise RuntimeError("Windows rejected the command.")
         if action=="close_app":
             recent_launch.pop(key,None)
-            return "Requested close for "+key
-        return "Minimize · "+key
+            return "Requested close for "+name
+        return "Minimize · "+name
 
 def launch(key):
-    if key not in APPS: raise KeyError(key)
+    if key not in APPS and key not in chosen: raise KeyError(key)
+    name=app_name(key)
     with launch_lock:
         h=main_window(key)
         if h:
             if not activate(h):
-                raise RuntimeError('Windows could not focus '+key+'. Try again.')
+                raise RuntimeError('Windows could not focus '+name+'. Try again.')
             return
         now=time.monotonic()
         if now-recent_launch.get(key,-100)>12:
-            target=locate(key)
-            if not target: raise RuntimeError(key+' is not installed on this PC.')
+            target=app_target(key)
+            if not target: raise RuntimeError(name+' is not installed on this PC.')
             recent_launch[key]=now
             try:
                 if target.startswith(START):
@@ -573,7 +642,7 @@ def launch(key):
                     os.startfile(target)
             except OSError:
                 recent_launch.pop(key,None)
-                raise RuntimeError('Could not start '+key)
+                raise RuntimeError('Could not start '+name)
 
     # A new window can be replaced while its app starts, as Settings does, so look for it again.
     until=time.monotonic()+10
@@ -584,8 +653,8 @@ def launch(key):
         if h and activate(h):
             recent_launch.pop(key,None)
             return
-    if h: raise RuntimeError('Windows could not activate '+key)
-    return 'Launch requested. The window for '+key+' is not available yet.'
+    if h: raise RuntimeError('Windows could not activate '+name)
+    return 'Launch requested. The window for '+name+' is not available yet.'
 
 class KeyboardEvent(ctypes.Structure):
     _fields_=[('vk',W.WORD),('scan',W.WORD),('flags',W.DWORD),('time',W.DWORD),('info',ctypes.c_size_t)]
@@ -739,7 +808,7 @@ def probe(h):
     finally:
         comtypes.CoUninitialize()
 
-def context():
+def context(row):
     app=focus()
     h=app_window(('discord','discordptb','discordcanary'))
     now=time.monotonic()
@@ -757,8 +826,10 @@ def context():
             context.last=sample
             context.last_at=now
     info=context.last if now-getattr(context,'last_at',0)<4 else None
-    current = next((name for name, executables in APP_EXES.items() if app in executables), '')
-    return dict(truck=app=="eurotrucks2",app=current if current in APPS else '',apps=list(QUICK_LAUNCH),discord=bool(h),voice=info)
+    front = start_menu.owners(U.GetForegroundWindow()) if chosen and app!='desktop' else ()
+    current = next((key for key in chosen if key in front), '') or next(
+        (name for name, executables in APP_EXES.items() if app in executables), '')
+    return dict(truck=app=="eurotrucks2",app=current,apps=row,discord=bool(h),voice=info)
 
 
 music_pool = ThreadPoolExecutor(1, thread_name_prefix='library')

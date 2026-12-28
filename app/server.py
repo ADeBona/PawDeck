@@ -14,7 +14,7 @@ import time
 import urllib.parse
 import ets2
 import minecraft
-from launchers import ICON_NAMES
+from launchers import ICON_NAMES, ROW_LIMIT
 from network import lan_addresses
 from windows_controls import Backend
 from http.cookies import SimpleCookie
@@ -148,6 +148,17 @@ def customize(body):
         return appearance()
 
 
+def choose_apps(ids):
+    """Save the launcher row picked on a tablet. None brings back the one in launchers.py."""
+    row = None if ids is None else backend.pick(ids)
+    with lock:
+        candidate = {**config, "apps": row}
+        save_json(CONFIG_FILE, candidate)
+        config.update(candidate)
+        backend.show_row(row)
+    return {"row": [app["id"] for app in backend.row]}
+
+
 def snapshot(spotify_only=False):
     game = guarded(ets2.status)
     mc = guarded(minecraft.status)
@@ -242,6 +253,12 @@ class Handler(BaseHTTPRequestHandler):
             if url.path in {"/icons/"+n+".png" for n in ICON_NAMES}:
                 icon=ROOT / "icons" / url.path.split("/")[-1]
                 return self.send(200,icon.read_bytes(),"image/png",cache="private, max-age=604800")
+            if url.path == "/api/apps":
+                return self.send(200, {"apps": backend.app_choices(), "row": backend.row, "limit": ROW_LIMIT})
+            if url.path.startswith("/appicon/"):
+                icon = backend.app_icon(url.path[9:].removesuffix(".png"))
+                if icon:
+                    return self.send(200, icon, "image/png", cache="private, max-age=86400")
             if url.path.startswith("/mixicon/"):
                 icon=backend.mixer_icons.get(url.path)
                 if icon:
@@ -281,6 +298,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(400,{"error":"Invalid name or preferences."})
             except OSError:
                 return self.send(500,{"error":"Unable to save settings."})
+        if self.path == "/api/apps":
+            try:
+                reply = choose_apps(body["apps"])
+                wake.set()
+                return self.send(200, reply)
+            except (KeyError, ValueError, TypeError):
+                return self.send(400, {"error": "Choose from one to eight apps of the list."})
+            except OSError:
+                return self.send(500, {"error": "Unable to save settings."})
         if self.path == "/api/litematica":
             try:
                 return self.send(200,minecraft.setup(body))

@@ -30,7 +30,7 @@ To disable startup, press **Win + R**, open `shell:startup` and remove the PawDe
 | --- | --- |
 | Stop a foreground run | Press Ctrl + C in the PawDeck console, then dismiss the batch prompt. |
 | Stop a background run | In Task Manager, use Details and the Command line column to identify the `pythonw.exe` from PawDeck’s own `.venv` running `app\server.py`. End only that process. Alternatively disable startup and sign out. |
-| Update | Stop PawDeck and close the games. Extract the new release into a new folder. Back up the old folder privately. Copy your own `app/config.json` and optional `app/minecraft-folders.json` if compatible. Reapply launcher changes and run the new starter. Pair again and recreate the startup shortcut. |
+| Update | Stop PawDeck and close the games. Extract the new release into a new folder. Back up the old folder privately. Copy your own `app/config.json`, which also holds the apps chosen from the tablet, and optional `app/minecraft-folders.json` if compatible. Reapply any changes you made in `app/launchers.py` and run the new starter. Pair again and recreate the startup shortcut. |
 | Update game integrations | Remove the previously installed PawDeck plugin or client mod from the game first. Replace it with the matching file from the new ZIP. Avoid loading two versions together. |
 | Move the installation | Stop it, extract a fresh copy at the new location and follow the update steps. Python virtual environments contain paths to their original location. |
 | Revoke every browser | Stop PawDeck, move `app/secrets.json` to a private backup outside the project and restart. A new PIN and session token will be generated. |
@@ -44,7 +44,7 @@ PawDeck uses unencrypted HTTP. A paired browser can use the enabled controls and
 
 | Local file | Purpose |
 | --- | --- |
-| `app/config.json` | Name, theme, color, port, preferred media player, sensor URL and temperature thresholds |
+| `app/config.json` | Name, theme, color, launcher row, port, preferred media player, sensor URL and temperature thresholds |
 | `app/secrets.json` | Pairing PIN and browser session token |
 | `app/minecraft-folders.json` | Optional private game directories |
 | `app/deck.log` | Local diagnostic log, including address information |
@@ -61,7 +61,7 @@ Keep configuration, secrets, backups, logs and personal paths out of shared copi
 | The tablet cannot connect | Try the PC loopback address on the PC first. On the tablet, use the PC’s printed LAN address. PawDeck prints one for each local network with a router and skips VPN adapters. Check the private firewall profile, guest isolation and whether the PC’s address changed. Some VPN apps block local devices until you allow LAN access in their settings. |
 | The port is busy | Check for another PawDeck instance. If needed, stop the server, change `port` in `app/config.json` to an unused port, then restart and update the bookmark and firewall rule. |
 | Pairing fails | Reread `Show-PIN.bat` in the running installation. After five failed attempts, wait a minute. Allow cookies and use the exact host and port shown. |
-| A tile shows a cat or fails to open | Check the installed app ID and icon location. Follow the [launcher example](customize.md#edit-the-launcher-row). |
+| A tile shows a cat or fails to open | Choose the app again from the tablet. For an app defined in `app/launchers.py`, check its app ID and icon location with the [launcher example](customize.md#edit-the-launcher-row). |
 | No temperature or GPU reading | See [performance sensors](controls.md#home). Missing data does not prevent other controls from working. |
 | Game buttons stay disabled | Put the game in focus. Verify the executable or game folder, bindings, mods and setup in the [control guide](controls.md). |
 | A device shows old controls | Reload the local URL and confirm only one server is running. Clear site data if needed and pair again. |
