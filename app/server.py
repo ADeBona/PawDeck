@@ -28,8 +28,12 @@ except ImportError:  # An older environment still works, without the QR code.
     segno = None
 
 ROOT = Path(__file__).resolve().parent
-CONFIG_FILE = ROOT / "config.json"
-SECRETS_FILE = ROOT / "secrets.json"
+# An update replaces the whole folder of the installed app, so that version keeps your files in %APPDATA%.
+DATA = Path(os.environ["APPDATA"]) / "PawDeck" if getattr(sys, "frozen", False) else ROOT
+DATA.mkdir(parents=True, exist_ok=True)
+CONFIG_FILE = DATA / "config.json"
+SECRETS_FILE = DATA / "secrets.json"
+minecraft.GAME_FOLDERS = DATA / "minecraft-folders.json"
 DEFAULT_CONFIG = {
     "port": 8787,
     "name": "PawDeck",
@@ -41,7 +45,7 @@ DEFAULT_CONFIG = {
 
 log = logging.getLogger("deck")
 log.setLevel(logging.INFO)
-_file = logging.handlers.RotatingFileHandler(ROOT / "deck.log", maxBytes=300_000, backupCount=1, encoding="utf-8")
+_file = logging.handlers.RotatingFileHandler(DATA / "deck.log", maxBytes=300_000, backupCount=1, encoding="utf-8")
 _file.setFormatter(logging.Formatter("%(asctime)s %(message)s"))
 log.addHandler(_file)
 if sys.stdout is not None:
@@ -265,7 +269,8 @@ class Handler(BaseHTTPRequestHandler):
                     wake.set()
                 return self.send(200, snapshot(spotify_only))
             if url.path in {"/icons/"+n+".png" for n in ICON_NAMES}:
-                icon=ROOT / "icons" / url.path.split("/")[-1]
+                icon=DATA / "icons" / url.path.split("/")[-1]
+                if not icon.is_file(): icon=ROOT / "icons" / "PawDeck.png"
                 return self.send(200,icon.read_bytes(),"image/png",cache="private, max-age=604800")
             if url.path.startswith("/mixicon/"):
                 icon=backend.mixer_icons.get(url.path)
