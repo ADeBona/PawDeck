@@ -18,6 +18,8 @@ Leave your game on the main screen. Reach over to your tablet to turn down a bro
 2. **Run `Start-PawDeck.bat`.** The first start downloads Python dependencies and collects local app icons. Keep the window open. Allow connections only on your trusted private network.
 3. **On the tablet**, scan the QR code that opens on the PC. Without a camera, type the address and the six-digit PIN shown with it. Run `Show-PIN.bat` on the PC to see them again. Use `Enable-Startup.bat` if you want PawDeck to run at sign-in.
 
+**Without Python**, use `PawDeck-Setup.exe` if the [latest release](https://github.com/milktimo6/PawDeck/releases/latest) includes it. It installs PawDeck for your Windows account and adds an icon near the clock. See [Install without Python](guides/setup.md#install-without-python).
+
 The Windows release includes both optional game integrations. GitHub’s source archives require [building them separately](guides/customize.md#build-the-optional-integrations). Home works without either game.
 
 > [!IMPORTANT]

@@ -18,6 +18,21 @@
 5. Run `Show-PIN.bat` on the PC to open the page again and pair other trusted browsers. Bookmark the local address on the tablet. Private browsing or cleared cookies can require pairing again. The QR code contains the PIN. Do not share pictures of it.
 6. Tap the cat to rename the panel or change colors. Each browser chooses its own full-screen state and GPS crop. The PC stores shared appearance preferences.
 
+## Install without Python
+
+`PawDeck-Setup.exe` contains everything it needs and installs without administrator rights. The file is not signed, so Windows can show **Windows protected your PC**. Check that you downloaded it from [Releases](https://github.com/milktimo6/PawDeck/releases/latest), then choose **More info → Run anyway**. If Windows asks about the network, allow PawDeck on private networks only.
+
+PawDeck starts with an icon near the clock. Windows can hide it behind the arrow. Its menu shows the QR code, opens the settings folder, starts PawDeck when you sign in and quits. The batch files and the Python steps in this guide are not needed.
+
+| Task | Steps |
+| --- | --- |
+| Update | Run the new `PawDeck-Setup.exe`. It closes PawDeck and keeps your settings and paired tablets. |
+| Find your files | The settings listed under [local files](#local-files-and-privacy) are in `%APPDATA%\PawDeck` instead of `app`. |
+| Add the game integrations | Use the files in `%LOCALAPPDATA%\Programs\PawDeck\integrations`. |
+| Remove | Quit PawDeck and uninstall it in Windows **Settings → Apps**. Your settings stay in `%APPDATA%\PawDeck` until you delete that folder. |
+
+Use one version at a time. Both use port `8787`.
+
 ## Automatic startup
 
 After the first successful run, use `Enable-Startup.bat`. It adds a **PawDeck** shortcut to your account’s Startup folder. The server starts in the background when that user signs in. It needs the signed-in desktop to control applications. Start only one copy.

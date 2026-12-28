@@ -14,6 +14,7 @@ FILES = (
     "app/web/dashboard.html", "app/web/dashboard.css", "app/web/dashboard.js",
     "app/web/pair.html", "app/web/connect.html",
     "integrations/ets2/build.ps1", "integrations/ets2/PawDeckTelemetry.cpp",
+    "app/tray.py", "tools/build_app.py", "tools/installer.iss",
     "integrations/ets2/SCS-license.txt", "integrations/ets2/PawDeckTelemetry.dll",
     "integrations/minecraft/build.ps1", "integrations/minecraft/fabric.mod.json",
     "integrations/minecraft/src/PawDeckClient.java", "integrations/minecraft/pawdeck.jar",
