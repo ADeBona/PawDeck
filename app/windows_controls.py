@@ -274,8 +274,29 @@ class Backend:
     def volume(self):
         def read():
             v = self._output()
-            return {"level": round(v.GetMasterVolumeLevelScalar() * 100), "muted": bool(v.GetMute())}
+            return {"level": round(v.GetMasterVolumeLevelScalar() * 100), "muted": bool(v.GetMute()),
+                    "output": self._speakers.FriendlyName or ""}
         return self._run(read)
+
+    def outputs(self):
+        """List the connected audio outputs and mark the one in use."""
+        def read():
+            current = self._audio.GetSpeakers().id
+            return [{"id": device.id, "name": device.FriendlyName or "Audio output", "on": device.id == current}
+                    for device in self._audio.GetAllDevices(0, 1)]  # Playback devices that are ready to use
+        return self._run(read)
+
+    def _set_output(self, device):
+        """Change the default output. Keep a separate output for calls if Windows has one."""
+        from pycaw.constants import ERole
+        if device not in [output.id for output in self._audio.GetAllDevices(0, 1)]:
+            raise RuntimeError("This output is not connected.")
+        default = self._audio.GetDeviceEnumerator().GetDefaultAudioEndpoint
+        same = default(0, ERole.eMultimedia.value).GetId() == default(0, ERole.eCommunications.value).GetId()
+        self._audio.SetDefaultDevice(device, [ERole.eConsole, ERole.eMultimedia] + [ERole.eCommunications] * same)
+        self._speakers = None
+        if self._audio.GetSpeakers().id != device:
+            raise RuntimeError("Windows did not change the output.")
 
     def mixer_icon(self,app,session):
         icons={'discord':'Discord','discordptb':'Discord','discordcanary':'Discord','spotify':'Spotify',
@@ -466,6 +487,8 @@ class Backend:
         if name == "volume":
             level = max(0, min(100, int(value))) / 100
             self._run(lambda: self._output().SetMasterVolumeLevelScalar(level, None))
+        elif name == "output":
+            self._run(self._set_output, str(value))
         elif name == "mute":
             self._run(lambda: self._output().SetMute(0 if self._output().GetMute() else 1, None))
         elif name == "app_volume":
