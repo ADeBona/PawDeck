@@ -33,6 +33,7 @@ The Windows release includes both optional game integrations. GitHub’s source 
 | [ETS2](guides/controls.md#euro-truck-simulator-2) | Display your GPS crop and use 47 driving, cabin and camera controls. Read eight indicators, including switches operated with the wheel. | The focused game. The optional SCS plugin supplies live indicators. |
 | [Minecraft Java](guides/controls.md#minecraft-java) | Use 25 Litematica actions, including Easy Place, Auto Pick, layers, schematics and rendering. | Compatible Litematica and MaLiLib. The optional Fabric mod supplies live indicators. |
 | [Appearance](guides/controls.md#appearance) | Tap the cat to rename your deck, switch themes or choose album colors or one of eight fixed accents. | Settings sync across paired browsers. |
+| [Buttons](guides/controls.md#buttons) | Add your own buttons to open links, folders and programs, press shortcuts, type text or run several steps with one tap. | You define them on the PC. |
 
 **Prism Launcher is optional.** PawDeck looks for the standard Minecraft Java directory and supported Prism instances. You can [register game folders from other launchers](guides/controls.md#minecraft-java) on the PC. Automatic switching depends on Java running from a recognized directory. When the game closes, PawDeck returns to Home or the other running game.
 

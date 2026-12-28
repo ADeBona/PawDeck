@@ -34,6 +34,23 @@ Status depends on what the desktop client exposes through Windows accessibility.
 3. Tap the album artwork to open **Your library**. Open an available playlist or album, refresh the list or load more entries. The library uses Spotify’s desktop accessibility controls and visible thumbnails. The list may be partial.
 4. For missing items, restore Spotify, expand **Your Library**, remove filters and refresh. Missing artwork or changed controls can depend on the window layout, UI language or Spotify version.
 
+## Buttons
+
+Add up to 20 buttons of your own. Open the **Buttons** page on the tablet and tap **Open the editor on the PC**, or run `Edit-Buttons.bat` on the PC. The editor opens in the PC’s browser.
+
+Give each button a name, a symbol and a color, then choose what it does. A button can have up to 12 steps, which run in order.
+
+| Step | What it does |
+| --- | --- |
+| Open | Opens a link, a file, a folder or a program. Paste its path from **Copy as path** in File Explorer. Links such as `steam://rungameid/227300` work too. |
+| Press keys | Sends a shortcut to the window in front of you. The editor reads the key you press. Print Screen, F13–F24 and media keys are in the **Other keys** list. |
+| Type text | Types up to 500 characters in the window in front of you. |
+| Wait | Pauses for 0.1 to 10 seconds, for example while a program opens. |
+
+**Save** updates every paired tablet. Buttons can only be edited on the PC. A tablet sees their names and can tap them, but not read or change what they do. Do not store a password in a button, because the file is not encrypted.
+
+Windows does not accept Win + L or Ctrl + Alt + Delete from a program. Keys do not reach a window that runs as administrator unless PawDeck does too.
+
 ## Game switching
 
 Select **Games** to open either game panel manually. When a supported game starts, paired browsers switch to its panel automatically. Switching to another window pauses in-game input. A manual panel choice stays in place until the next game start or exit. Closing the game returns to Home or the other running game.

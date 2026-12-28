@@ -301,9 +301,10 @@ function switchPage(to){
  $('home').className=page;
  $('bigGPS').innerHTML=expand;
  $('bigGPS').setAttribute('aria-label','Enlarge GPS');
- ['goHome','goTruck','goMusic','goMinecraft'].forEach(function(k,i){$(k).setAttribute('aria-pressed',String(['home','truck','music','mine'][i]===to));});
+ ['goHome','goTruck','goMusic','goMinecraft','goButtons'].forEach(function(k,i){$(k).setAttribute('aria-pressed',String(['home','truck','music','mine','buttons'][i]===to));});
  $('goGames').setAttribute('aria-pressed',String(to==='truck'||to==='mine'));
  closeCrop();syncGPS();
+ if(page==='music'&&previousPage==='buttons')$('backHome').setAttribute('aria-label','Back to Buttons');
  if(page==='music'&&(!playingSource||playingSource.app!=='Spotify'))showSong({status:'closed'});
  fit();refresh();
 }
@@ -311,6 +312,7 @@ $('goHome').onclick=function(){switchPage('home');};
 $('backHome').onclick=function(){switchPage(previousPage);};
 $('goTruck').onclick=function(){switchPage('truck');};
 $('goMusic').onclick=function(){switchPage('music');};
+$('goButtons').onclick=function(){switchPage('buttons');};
 $('bigGPS').innerHTML=expand;
 $('bigGPS').onclick=function(){
  var big=$('home').classList.toggle('largeMap');
@@ -930,6 +932,39 @@ function stats(data){
   }
  });
 }
+var buttonSig=null;
+function drawButtons(list){
+ var grid=$('buttonGrid'),total=list.length+1;
+ var wide=total<9?4:total<16?5:6,tall=total<7?2:total<13?3:4;
+ grid.textContent='';
+ grid.hidden=!list.length;$('noButtons').hidden=!!list.length;
+ grid.style.setProperty('--wide',String(wide));grid.style.setProperty('--wide-rows',String(Math.max(2,Math.ceil(total/wide))));
+ grid.style.setProperty('--tall',String(tall));grid.style.setProperty('--tall-rows',String(Math.max(3,Math.ceil(total/tall))));
+ list.forEach(function(item){
+  var b=make('button');
+  b.innerHTML=svg('<path d="'+(SYMBOLS[item.symbol]||SYMBOLS.star)+'"/>');
+  b.appendChild(make('span','cut',item.name));
+  if(item.color)b.style.setProperty('--tone',item.color);
+  b.onclick=function(){
+   if(b.getAttribute('aria-busy')==='true')return;
+   b.setAttribute('aria-busy','true');
+   act('button',item.id).then(function(){setTimeout(function(){b.removeAttribute('aria-busy');},150);});
+  };
+  grid.appendChild(b);
+ });
+ var edit=make('button','edit');
+ edit.innerHTML=svg('<path d="M4 20l1-4L16.5 4.5l3 3L8 19zM14 7l3 3"/>');
+ edit.appendChild(make('span','cut','Edit on the PC'));
+ edit.onclick=openEditor;grid.appendChild(edit);
+}
+function openEditor(){act('button_editor');}
+$('firstButton').onclick=openEditor;
+function syncButtons(sig){
+ if(sig===buttonSig)return;
+ var last=buttonSig;buttonSig=sig;
+ if(!sig){drawButtons([]);return;}
+ fetch('/api/buttons').then(function(r){if(!r.ok)throw new Error();return r.json();}).then(function(d){drawButtons(d.buttons);}).catch(function(){buttonSig=last;});
+}
 var seen={},next=null,pending=false,playing=false,loadedAt=0;
 function addItem(item){
  if(seen[item.id])return;
@@ -989,7 +1024,7 @@ function refresh(){
  }).then(function(d){
   reading=false;fails=0;
   $('status').className='live';$('status').setAttribute('aria-label','Connected');
-  syncPrefs(d.appearance);
+  syncPrefs(d.appearance);syncButtons(d.buttons);
   if(requested!==page){refresh();return;}
   updateGame(d.ets2,d.minecraft);
   if(requested!==page)return;

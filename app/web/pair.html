@@ -30,8 +30,7 @@
   <p id="msg" role="alert"></p>
 </form>
 <script>
-document.getElementById('f').addEventListener('submit', function (e) {
-  e.preventDefault();
+function pair() {
   var msg = document.getElementById('msg');
   msg.textContent = '';
   fetch('/api/pair', {
@@ -42,7 +41,15 @@ document.getElementById('f').addEventListener('submit', function (e) {
     if (r.ok) { location.reload(); return; }
     return r.json().then(function (d) { msg.textContent = d.error; });
   }).catch(function () { msg.textContent = 'The PC is not responding. Check your Wi-Fi connection.'; });
-});
+}
+document.getElementById('f').addEventListener('submit', function (e) { e.preventDefault(); pair(); });
+// A link made by the PC can hold the PIN after the #, which a browser does not send when it loads the page.
+var linked = /^#pin=(\d{6})$/.exec(location.hash);
+if (linked) {
+  history.replaceState(null, '', location.pathname);
+  document.getElementById('pin').value = linked[1];
+  pair();
+}
 </script>
 </body>
 </html>

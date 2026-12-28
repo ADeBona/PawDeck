@@ -6,10 +6,11 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
     "README.md", "requirements.txt",
-    "Start-PawDeck.bat", "Enable-Startup.bat", "Show-PIN.bat",
+    "Start-PawDeck.bat", "Enable-Startup.bat", "Show-PIN.bat", "Edit-Buttons.bat",
     "app/server.py", "app/windows_controls.py", "app/windows_icons.py",
     "app/launchers.py", "app/network.py", "app/ets2.py", "app/minecraft.py",
     "app/minecraft-folders.example.json", "app/icons/PawDeck.png",
+    "app/custom.py", "app/web/buttons.html", "app/web/symbols.js",
     "app/web/dashboard.html", "app/web/dashboard.css", "app/web/dashboard.js",
     "app/web/pair.html",
     "integrations/ets2/build.ps1", "integrations/ets2/PawDeckTelemetry.cpp",
@@ -17,7 +18,8 @@ FILES = (
     "integrations/minecraft/build.ps1", "integrations/minecraft/fabric.mod.json",
     "integrations/minecraft/src/PawDeckClient.java", "integrations/minecraft/pawdeck.jar",
     "guides/setup.md", "guides/controls.md", "guides/customize.md",
-    "tools/icons.py", "tools/package.py", "tests/test_deck.py",
+    "tools/icons.py", "tools/package.py",
+    *sorted(f"tests/{path.name}" for path in (ROOT / "tests").glob("test_*.py")),
     "docs/index.html", "docs/site.css", "docs/site.js",
     "docs/assets/home.png", "docs/assets/truck.png", "docs/assets/music.png",
     "docs/assets/light.png", "docs/assets/minecraft.png", "docs/assets/settings.png",

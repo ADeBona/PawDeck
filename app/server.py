@@ -12,11 +12,13 @@ import sys
 import threading
 import time
 import urllib.parse
+import webbrowser
 import ets2
 import minecraft
 from launchers import ICON_NAMES
 from network import lan_addresses
 from windows_controls import Backend
+import custom
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -72,6 +74,7 @@ if not secret:
     save_json(SECRETS_FILE, secret, 0o600)
 
 backend = Backend(config)
+custom.FILE = CONFIG_FILE.with_name("buttons.json")
 
 
 lock = threading.Lock()
@@ -159,7 +162,7 @@ def snapshot(spotify_only=False):
                 media["pos"] = min(media["dur"], media["pos"])
         key = media.pop("art_key", "")
         media["art"] = "/art?k=" + urllib.parse.quote(key, safe="") if key else ""
-        return {"appearance":appearance(),"minecraft": mc, "ets2": game, "ctx": state.get("ctx"), "media": media, "volume": state["volume"], "mixer": state["mixer"], "name": config["name"],
+        return {"appearance":appearance(),"buttons": guarded(custom.signature, ""),"minecraft": mc, "ets2": game, "ctx": state.get("ctx"), "media": media, "volume": state["volume"], "mixer": state["mixer"], "name": config["name"],
                 "stats": state["stats"]}
 
 
@@ -168,7 +171,7 @@ allowed_hosts = {f"localhost:{PORT}", f"127.0.0.1:{PORT}"}
 
 
 WEB = ROOT / "web"
-ASSETS = {"/dashboard.css": "text/css", "/dashboard.js": "text/javascript"}
+ASSETS = {"/dashboard.css": "text/css", "/dashboard.js": "text/javascript", "/symbols.js": "text/javascript"}
 
 def page_version():
     """Invalidate the tablet when any part of the interface is updated."""
@@ -213,6 +216,11 @@ class Handler(BaseHTTPRequestHandler):
             return False
         return "deck" in c and hmac.compare_digest(c["deck"].value.encode(), secret["token"].encode())
 
+    def local(self):
+        """Accept only pages opened on this PC. A tablet can tap the custom buttons but not define them."""
+        host = "http://" + self.headers.get("Host", "")
+        return ipaddress.ip_address(self.client_address[0]).is_loopback and self.headers.get("Origin", host) == host
+
     def do_GET(self):
         global last_seen, spotify_seen
         if not self.trusted():
@@ -224,6 +232,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, (WEB / "pair.html").read_bytes(), "text/html; charset=utf-8")
             html = (WEB / "dashboard.html").read_text("utf-8").replace("__VERSION__", page_version())
             return self.send(200, html.encode(), "text/html; charset=utf-8")
+        if url.path == "/buttons":
+            if not self.local():
+                return self.send(403, {"error": "Open this page on the PC"})
+            page = "buttons.html" if self.paired() else "pair.html"
+            return self.send(200, (WEB / page).read_bytes(), "text/html; charset=utf-8")
         if not self.paired():
             return self.send(401, {"error": "Pairing required"})
         try:
@@ -239,6 +252,11 @@ class Handler(BaseHTTPRequestHandler):
                 if not was_active or start_player:
                     wake.set()
                 return self.send(200, snapshot(spotify_only))
+            if url.path == "/api/buttons":
+                return self.send(200, {"buttons": custom.public()})
+            if url.path == "/api/editor" and self.local():
+                return self.send(200, {"buttons": custom.buttons(), "limits": [custom.MAX_BUTTONS, custom.MAX_STEPS],
+                                       "colors": custom.COLORS, "keys": sorted(custom.SCAN)})
             if url.path in {"/icons/"+n+".png" for n in ICON_NAMES}:
                 icon=ROOT / "icons" / url.path.split("/")[-1]
                 return self.send(200,icon.read_bytes(),"image/png",cache="private, max-age=604800")
@@ -257,7 +275,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         length = int(self.headers.get("Content-Length") or 0)
-        if not 0 <= length <= 4096:
+        if not 0 <= length <= (200_000 if self.path == "/api/editor" else 4096):
             self.close_connection = True
             return self.send(413, {"error": "Request too large"})
         raw = self.rfile.read(length)
@@ -301,6 +319,15 @@ class Handler(BaseHTTPRequestHandler):
                 log.warning("[GPS] %s: %s",type(exc).__name__,exc)
                 return self.send(503,{"error":"GPS unavailable. Try borderless windowed mode."})
             return self.send(200,jpeg,"image/jpeg",extra=(("X-Deck-Lights", str(ets2.lights(ets2.running()))),)) if jpeg else self.send(204)
+        if self.path == "/api/editor":
+            if not self.local():
+                return self.send(403, {"error": "Edit the buttons on the PC"})
+            try:
+                return self.send(200, {"buttons": custom.save(body.get("buttons"))})
+            except ValueError as e:
+                return self.send(400, {"error": str(e)})
+            except OSError:
+                return self.send(500, {"error": "Unable to save the buttons."})
         if self.path == "/api/library":
             try:
                 return self.send(200,backend.library(body.get("kind"),body.get("offset",0)))
@@ -332,6 +359,11 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if body.get("id")=="litematica":
                 note = minecraft.command(str(body.get("value", "")))
+            elif body.get("id") == "button":
+                note = custom.press(str(body.get("value", "")))
+            elif body.get("id") == "button_editor":
+                webbrowser.open(f"http://127.0.0.1:{PORT}/buttons#pin={secret['pin']}")
+                note = "The editor is open on the PC"
             else:
                 note = backend.action(str(body.get("id", "")), body.get("value"))
         except KeyError:
