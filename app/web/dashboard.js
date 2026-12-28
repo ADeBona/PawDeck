@@ -862,9 +862,33 @@ function showContext(c){
  });
 }
 var setVol=slider($('vol'),$('volnum'),function(v){act('volume',v);}), mixSig='',mixControls=Object.create(null);
+function outputMenu(show){
+ $('outputMenu').hidden=!show;
+ $('output').setAttribute('aria-expanded',String(show));
+}
+$('output').onclick=function(){
+ if(!$('outputMenu').hidden)return outputMenu(false);
+ fetch('/api/outputs').then(function(r){if(!r.ok)throw new Error();return r.json();}).then(function(d){
+  var menu=$('outputMenu');menu.textContent='';
+  d.outputs.forEach(function(item){
+   var b=make('button');
+   b.setAttribute('role','option');b.setAttribute('aria-selected',String(item.on));
+   b.appendChild(make('span','cut',item.name));
+   b.insertAdjacentHTML('beforeend',svg('<path d="m5 12 4 4 10-10"/>'));
+   b.onclick=function(){outputMenu(false);if(!item.on)act('output',item.id);};
+   menu.appendChild(b);
+  });
+  if(d.outputs.length)outputMenu(true);else toast('No audio output found');
+ }).catch(function(){toast('The PC did not send its audio outputs');});
+};
+document.addEventListener('click',function(e){if(!e.target.closest('#mixHead'))outputMenu(false);});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')outputMenu(false);});
 function showAudio(v,mix){
  $('master').hidden=!v;
+ $('output').hidden=!v||!v.output;
+ if($('output').hidden)outputMenu(false);
  if(v){
+  $('outputName').textContent=v.output||'';
   setVol(v.level);
   $('master').classList.toggle('off',v.muted);
   $('mute').innerHTML=v.muted?ICON.mute:ICON.sound;
