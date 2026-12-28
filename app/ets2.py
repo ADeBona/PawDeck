@@ -1,20 +1,27 @@
-"""ETS2 foreground checks, fixed commands and dashboard telemetry."""
+"""Truck game detection, fixed commands and dashboard telemetry for ETS2 and ATS."""
 import ctypes
 import os
 import queue
 import threading
 import time
+import winreg
 from concurrent.futures import Future
 
 import psutil
 
 user = ctypes.windll.user32
 user.GetForegroundWindow.restype = ctypes.c_void_p
-_ID = r'\euro truck simulator 2\bin\win_x64\eurotrucks2.exe'
+# Both games have the same engine, default keys and telemetry.
+GAMES = {
+    'ets2': dict(short='ETS2', steam=227300, path=r'\euro truck simulator 2\bin\win_x64\eurotrucks2.exe'),
+    'ats': dict(short='ATS', steam=270880, path=r'\american truck simulator\bin\win_x64\amtrucks.exe'),
+}
+_PATHS = tuple(game['path'] for game in GAMES.values())
 _launch = -10
 
 
 _game = None
+_playing = ''
 _next_search = 0.0
 _game_lock = threading.Lock()
 _kernel = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -26,8 +33,23 @@ _kernel.MapViewOfFile.restype = _ptr
 _kernel.UnmapViewOfFile.argtypes = [_ptr]
 _kernel.CloseHandle.argtypes = [_ptr]
 
+def executable(key):
+    return GAMES[key]['path'].rpartition('\\')[2]
+
+def installed():
+    """List the truck games that Steam has installed. Without Steam, show the start button of ETS2."""
+    found = []
+    for key, game in GAMES.items():
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, rf"Software\Valve\Steam\Apps\{game['steam']}") as steam:
+                if winreg.QueryValueEx(steam, 'Installed')[0]:
+                    found.append(key)
+        except OSError:
+            continue
+    return found or ['ets2']
+
 def running():
-    global _game, _next_search
+    global _game, _playing, _next_search
     with _game_lock:
         if _game is not None:
             if _game.is_running():
@@ -38,12 +60,14 @@ def running():
         if now < _next_search:
             return 0
         _next_search = now + .8
+        names = {executable(key): key for key in GAMES}
         for proc in psutil.process_iter(['name']):
-            if (proc.info['name'] or '').lower() != 'eurotrucks2.exe':
+            key = names.get((proc.info['name'] or '').lower())
+            if not key:
                 continue
             try:
-                if proc.exe().lower().endswith(_ID):
-                    _game = proc
+                if proc.exe().lower().endswith(GAMES[key]['path']):
+                    _game, _playing = proc, key
                     return proc.pid
             except psutil.Error:
                 continue
@@ -70,7 +94,8 @@ def lights(pid):
 
 def status():
     pid = running()
-    return dict(running=bool(pid), focus=bool(pid and foreground()), lights=lights(pid))
+    return dict(running=bool(pid), focus=bool(pid and foreground()), lights=lights(pid),
+                game=_playing if pid else '', installed=installed())
 
 
 def foreground():
@@ -80,7 +105,7 @@ def foreground():
     pid = ctypes.c_ulong()
     user.GetWindowThreadProcessId(ctypes.c_void_p(hwnd), ctypes.byref(pid))
     try:
-        if psutil.Process(pid.value).exe().lower().endswith(_ID):
+        if psutil.Process(pid.value).exe().lower().endswith(_PATHS):
             return hwnd
     except psutil.Error:
         pass
@@ -104,14 +129,15 @@ _keylock = threading.Lock()
 def command(name):
     global _launch
     from windows_controls import Input, KeyboardEvent
-    if name == 'start':
+    if name.startswith('start_'):
+        game = GAMES[name[6:]]
         if time.monotonic() - _launch < 10:
             return 'Launch already requested'
-        if any(p.info['name'] and p.info['name'].lower()=='eurotrucks2.exe' for p in psutil.process_iter(['name'])):
-            return 'Focus ETS2 on the PC'
-        os.startfile('steam://rungameid/227300')
+        if any(p.info['name'] and p.info['name'].lower()==executable(name[6:]) for p in psutil.process_iter(['name'])):
+            return f"Focus {game['short']} on the PC"
+        os.startfile(f"steam://rungameid/{game['steam']}")
         _launch = time.monotonic()
-        return 'Starting ETS2 on Steam'
+        return f"Starting {game['short']} on Steam"
     key = KEYS[name]
     if not _keylock.acquire(timeout=.18):
         raise RuntimeError('Try again shortly')
@@ -133,7 +159,7 @@ def command(name):
             if user.SendInput(1,ctypes.byref(inp),ctypes.sizeof(inp))!=1:
                 raise RuntimeError('Windows rejected the key')
         if not foreground():
-            raise RuntimeError('Focus ETS2 on the PC')
+            raise RuntimeError('Focus the game on the PC')
         press(False)
         try:
             time.sleep(.48 if name in ('horn','airhorn','lighthorn') else .12)
@@ -218,7 +244,7 @@ def _serve():
             continue
         try:
             if foreground()!=hwnd:
-                raise RuntimeError('ETS2 is not in focus')
+                raise RuntimeError('The game is not in focus')
             if cap and cap.hwnd!=hwnd:
                 cap.close()
                 cap=None
@@ -226,7 +252,7 @@ def _serve():
                 cap=Capture(hwnd)
             data=cap.jpeg(region)
             if foreground()!=hwnd:
-                raise RuntimeError('ETS2 is not in focus')
+                raise RuntimeError('The game is not in focus')
             future.set_result(data)
         except Exception as exc:
             future.set_exception(exc)
@@ -249,7 +275,7 @@ def gps(args):
             raise ValueError()
     hwnd=foreground()
     if not hwnd:
-        raise RuntimeError('Focus ETS2')
+        raise RuntimeError('Focus the game')
     with _lock:
         if not _worker or not _worker.is_alive():
             _worker=threading.Thread(target=_serve,name='GPS',daemon=True)

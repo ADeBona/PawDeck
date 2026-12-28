@@ -23,7 +23,7 @@
    Games<svg id="gamesArrow" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
   </button>
   <div id="gameMenu" hidden>
-   <button id="goTruck" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 17V5h12v12H9m5-9h4l4 5v4h-1m-5 0h-2M2 17h2"/><circle cx="6.5" cy="17" r="2.5"/><circle cx="18.5" cy="17" r="2.5"/></svg><span>ETS2<small>Euro Truck Simulator 2</small></span></button>
+   <button id="goTruck" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 17V5h12v12H9m5-9h4l4 5v4h-1m-5 0h-2M2 17h2"/><circle cx="6.5" cy="17" r="2.5"/><circle cx="18.5" cy="17" r="2.5"/></svg><span><span id="truckName">ETS2</span><small id="truckTitle">Euro Truck Simulator 2</small></span></button>
    <button id="goMinecraft" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg><span>Minecraft<small>Litematica</small></span></button>
   </div>
  </div>
@@ -61,7 +61,7 @@
     <button id="bigGPS" class="square" aria-label="Enlarge GPS"></button>
    </div>
    <div id="view">
-    <img alt="ETS2 navigation" id="gps" hidden>
+    <img alt="Truck navigation" id="gps" hidden>
     <div id="standby">
      <svg id="truckDrawing" viewBox="0 0 164 82" aria-hidden="true">
      <g stroke-width="2.6"><path d="M12 17h82v35H12zM98 52V10h22q8 0 11 8l10 23 7 6v14h-8m-23 0H63m-45 0h-6v-5m92-32h22l7 17h-29zm0 22h6m30 7h8"/>
@@ -69,7 +69,7 @@
      </svg>
      <h3 id="navMessage">Euro Truck Simulator 2</h3>
      <p id="navHint">The GPS starts when the game is in focus.</p>
-     <button class="btn" id="startGame"><img alt="" src="/icons/Steam.png">Start ETS2</button>
+     <div id="startGame"></div>
     </div>
    </div>
    <div id="mapKeys"></div>
@@ -77,7 +77,7 @@
   <div id="quickKeys"></div>
  </div>
  <div id="console" class="card">
-  <nav id="groups" aria-label="ETS2 controls"></nav>
+  <nav id="groups" aria-label="Truck controls"></nav>
   <div id="truckKeys"></div>
  </div>
 </section>
@@ -131,7 +131,7 @@
 </section>
 <section class="overlay" id="calibrate" hidden>
  <div id="instructions" class="flex"><button id="cancelCrop" class="btn">Cancel</button><b id="cropInfo"></b><button id="resetCrop" class="btn">Reset</button></div>
- <div id="captureBox"><img id="preview" alt="ETS2 window" draggable="false"><i id="corner" hidden></i><i id="region" hidden></i></div>
+ <div id="captureBox"><img id="preview" alt="Game window" draggable="false"><i id="corner" hidden></i><i id="region" hidden></i></div>
 </section>
 
 <section class="overlay" id="library" hidden><div class="sheet card">

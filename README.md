@@ -30,7 +30,7 @@ The Windows release includes both optional game integrations. GitHub’s source 
 | [Home](guides/controls.md#home) | Launch, restore or focus apps. Hold a tile to minimize or close. Mix Windows and per-app audio, tap icons to mute and view performance graphs. | Installed Windows apps. Some readings need compatible sensors. |
 | [Discord](guides/controls.md#discord) | Toggle mute and deafen without bringing Discord forward. See status when Windows can read it. | Discord desktop and two global shortcuts. |
 | [Spotify](guides/controls.md#spotify) | Play, pause, skip, shuffle, repeat and browse available playlists and albums. Open the full-width landscape player. | Spotify desktop. Exposed media controls vary by player. |
-| [ETS2](guides/controls.md#euro-truck-simulator-2) | Display your GPS crop and use 47 driving, cabin and camera controls. Read eight indicators, including switches operated with the wheel. | The focused game. The optional SCS plugin supplies live indicators. |
+| [ETS2 and ATS](guides/controls.md#euro-truck-simulator-2) | Display your GPS crop and use 47 driving, cabin and camera controls. Read eight indicators, including switches operated with the wheel. | The focused game. The optional SCS plugin supplies live indicators. |
 | [Minecraft Java](guides/controls.md#minecraft-java) | Use 25 Litematica actions, including Easy Place, Auto Pick, layers, schematics and rendering. | Compatible Litematica and MaLiLib. The optional Fabric mod supplies live indicators. |
 | [Appearance](guides/controls.md#appearance) | Tap the cat to rename your deck, switch themes or choose album colors or one of eight fixed accents. | Settings sync across paired browsers. |
 
