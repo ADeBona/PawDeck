@@ -49,6 +49,8 @@ Select **Games** to open either game panel manually. When a supported game start
 
 **Start ETS2** uses Steam. PawDeck recognizes the Windows x64 game in `Euro Truck Simulator 2\bin\win_x64\eurotrucks2.exe`. Keep the game in focus. Compare your key assignments with [the command map](../app/ets2.py) if you have changed them.
 
+The same panel works with **American Truck Simulator**, in `American Truck Simulator\bin\win_x64\amtrucks.exe`. Both games have the same default keys. The start buttons show the games that Steam has installed. The browser remembers one GPS crop for each game.
+
 ### Navigator
 
 Leave the in-game GPS visible in the driving view. Choose **Set crop** and tap the upper-left and lower-right corners of the GPS in the captured game window. The browser remembers its own crop. Use the expand button for a larger view. Recalibrate after changes to resolution or HUD scale. For a black image, try borderless windowed mode. Windows may outline the captured window. The tablet mirrors the visible map, so hiding the in-game map hides the source too.
@@ -69,7 +71,7 @@ The 47 fixed commands use keyboard scan codes. The labels below describe typical
 
 ### Live indicators
 
-With the game closed, copy `integrations/ets2/PawDeckTelemetry.dll` from the Windows ZIP into `bin/win_x64/plugins` inside the game directory. Create the plugins folder if needed. Start the game and accept the SDK notice if you want to load this plugin.
+With the game closed, copy `integrations/ets2/PawDeckTelemetry.dll` from the Windows ZIP into `bin/win_x64/plugins` inside the game directory. Create the plugins folder if needed. The same file works in both games. Start the game and accept the SDK notice if you want to load this plugin.
 
 The telemetry plugin reports parking lights, low beams, high beams, engine, wipers, parking brake, beacon and hazards. Three dots represent off, parking and low beams. High beams have a separate blue indicator. Changes from a wheel or keyboard also appear on the tablet. Without telemetry the commands still work, but switch positions are unknown. The GPS uses Windows capture independently.
 
