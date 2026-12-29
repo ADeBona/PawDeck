@@ -12,6 +12,15 @@ function fit(){
  document.documentElement.style.fontSize=(w>h?Math.min(w/87,Math.max(8,h/54)):Math.max(8,Math.min(w/50,h/92)))+'px';
  var size=Math.floor(Math.min($('cover').clientWidth,$('cover').clientHeight));
  $('art').style.height=$('art').style.width=size+'px';
+ fitHeader();
+}
+// Give the space of the date, then of the name, to the tabs when a header is too full.
+function fitHeader(){
+ var name=$('name'),date=$('date');
+ name.hidden=date.hidden=false;
+ function cut(){return name.scrollWidth>name.clientWidth;}
+ if(cut())date.hidden=true;
+ if(cut()&&name.clientWidth<8*parseFloat(document.documentElement.style.fontSize))name.hidden=true;
 }
 window.addEventListener('resize',fit);
 fit();
@@ -99,7 +108,8 @@ if(location.hash)history.replaceState(null,'','/'); // A paired tablet scanned t
   function tick() {
     var d = new Date();
     $('clock').textContent = two(d.getHours()) + ':' + two(d.getMinutes());
-    $('date').textContent = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    var today = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    if ($('date').textContent !== today) { $('date').textContent = today; fitHeader(); }
     if (song.playing) { song.pos = Math.min(song.dur, song.pos + Date.now() - song.at); song.at = Date.now(); }
     drawProgress();
   }
@@ -243,6 +253,7 @@ function sourceBadge(){
   $(id).appendChild(document.createTextNode(service));
  });
  if(artShown!==null)$('art').innerHTML=($('art').style.backgroundImage?'':ICON.note)+pill;
+ fitHeader();
 }
 function currentLauncher(){
  var key=appearance.mcLauncher;

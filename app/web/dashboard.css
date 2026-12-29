@@ -12,7 +12,7 @@ svg{width:2rem;height:2rem;display:block;flex-shrink:0;fill:none;stroke:currentC
 .flex{display:flex;align-items:center}
 .spread{justify-content:space-between}
 .card{background:var(--surface);border:1px solid #292d34;border-radius:1.45rem;min-height:0;min-width:0}
-#home{height:100vh;min-height:53rem;display:grid;grid-template-rows:4.25rem 6.2rem minmax(0,1fr) 7.7rem;grid-gap:var(--gap);padding:1rem 1.65rem 1.5rem;max-width:124rem;margin:auto}
+#home{height:100vh;min-height:53rem;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:4.25rem 6.2rem minmax(0,1fr) 7.7rem;grid-gap:var(--gap);padding:1rem 1.65rem 1.5rem;max-width:124rem;margin:auto}
 #brand{font-weight:650;font-size:2rem;letter-spacing:-.06rem;max-width:40%}
 #logo{display:flex;align-items:center;justify-content:center;width:4.15rem;height:4.15rem;background:var(--accent);border-radius:1.04rem;margin-right:1rem;flex:none;overflow:hidden}
 #logo img{display:block;width:90%;height:90%;object-fit:contain}
@@ -187,7 +187,7 @@ dialog,.overlay{position:fixed;inset:0;top:0;left:0;bottom:0;right:0;background:
 #appClose{color:var(--red)}
 #tabs,#groups{display:flex;padding:.32rem;border:1px solid #2c3139;border-radius:1.24rem;background:#1a1e24}
 #tabs{margin:0 auto}
-#date{margin:0 0 0 1rem}
+#date{margin:0 0 0 1rem;white-space:nowrap}
 #tabs button,#groups button{display:flex;align-items:center;justify-content:center;height:3.3rem;color:#bac2ce;font-weight:600;letter-spacing:-.02em}
 #tabs button{padding:0 1.65rem;font-size:1.24rem}
 #tabs img,#tabs svg{width:1.73rem;height:1.73rem;margin-right:.65rem}
