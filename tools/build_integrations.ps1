@@ -26,6 +26,10 @@ if ($vs) {
     Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
     & cl.exe /nologo /LD /MT /O2 /std:c++17 "/I$deps\scs\include" "$plugin\PawDeckTelemetry.cpp" "/Fo$deps\telemetry.obj" "/Fe$plugin\PawDeckTelemetry.dll" /link "/IMPLIB:$deps\telemetry.lib"
     if ($LASTEXITCODE -ne 0) {throw 'MSVC plugin build failed'}
+    $exports = (& dumpbin.exe /exports "$plugin\PawDeckTelemetry.dll") -join [Environment]::NewLine
+    foreach ($symbol in 'scs_telemetry_init','scs_telemetry_shutdown') {
+        if ($exports -notmatch ("\b"+$symbol+"\b")) { throw "Missing export $symbol" }
+    }
 } else {
     & "$plugin\build.ps1" -SdkInclude "$deps\scs\include"
 }

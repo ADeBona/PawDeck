@@ -5,6 +5,15 @@
 #include "scssdk_telemetry.h"
 #include "common/scssdk_telemetry_truck_common_channels.h"
 
+// MSVC requires the definitions to match the SDK declarations exactly.
+#ifdef _MSC_VER
+#pragma comment(linker, "/EXPORT:scs_telemetry_init")
+#pragma comment(linker, "/EXPORT:scs_telemetry_shutdown")
+#define PAW_EXPORT
+#else
+#define PAW_EXPORT extern "C" __declspec(dllexport)
+#endif
+
 static HANDLE mapping;
 static volatile LONG *shared;
 static LONG state;
@@ -31,7 +40,7 @@ static SCSAPI_VOID changed(scs_string_t, scs_u32_t, const scs_value_t *value, sc
     InterlockedExchange(shared, state);
 }
 
-extern "C" __declspec(dllexport) SCSAPI_VOID scs_telemetry_shutdown() {
+PAW_EXPORT SCSAPI_VOID scs_telemetry_shutdown() {
     if (shared) {
         InterlockedExchange(shared, 0);
         UnmapViewOfFile(const_cast<LONG *>(shared));
@@ -42,7 +51,7 @@ extern "C" __declspec(dllexport) SCSAPI_VOID scs_telemetry_shutdown() {
     state = 0;
 }
 
-extern "C" __declspec(dllexport) SCSAPI_RESULT scs_telemetry_init(
+PAW_EXPORT SCSAPI_RESULT scs_telemetry_init(
     scs_u32_t version, const scs_telemetry_init_params_t *params) {
     if (version != SCS_TELEMETRY_VERSION_1_00 && version != SCS_TELEMETRY_VERSION_1_01)
         return SCS_RESULT_unsupported;
