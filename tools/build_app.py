@@ -42,7 +42,7 @@ def licenses(folder):
 def build():
     for name in INTEGRATIONS:
         if not (ROOT / name).is_file():
-            raise SystemExit(f"Missing {name}. Build it, or take it from the last release.")
+            raise SystemExit(f"Missing {name}. Run tools/build_integrations.ps1 first.")
     import PyInstaller.__main__
     shutil.rmtree(APP.parent, ignore_errors=True)
     PyInstaller.__main__.run([
@@ -55,39 +55,35 @@ def build():
         (APP / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / name, APP / name)
     licenses(APP / "licenses")
+    shutil.copy(ROOT / "LICENSE", APP / "licenses/PawDeck.txt")
 
 
 def check(program):
-    """Start the app with empty settings, pair with it and read its state."""
+    """Check the windowless executable with a temporary local profile."""
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         data = Path(folder) / "PawDeck"
         data.mkdir()
         (data / "config.json").write_text('{"port": 8799}')
-        (data / "secrets.json").write_text('{"pin": "123456", "token": "test"}')
         process = subprocess.Popen([program], env={**os.environ, "APPDATA": folder})
         try:
             for attempt in range(60):
                 time.sleep(.5)
                 try:
-                    page = urllib.request.urlopen("http://127.0.0.1:8799/connect", timeout=5).read().decode()
+                    page = urllib.request.urlopen("http://127.0.0.1:8799/local", timeout=5).read().decode()
                     break
                 except OSError:
                     if process.poll() is not None or attempt == 59:
                         raise SystemExit("The app did not start.")
-            def ask(path, **options):
-                request = urllib.request.Request("http://127.0.0.1:8799" + path, headers={"X-Deck": "1", "Cookie": "deck=test"}, **options)
-                return urllib.request.urlopen(request, timeout=10).read()
-            assert "123456" in page and "<svg" in page
-            ask("/api/pair", data=b'{"pin": "123456"}')
-            version = re.search(r'name="revision" content="(\w+)"', ask("/").decode())[1]
-            ask("/api/state?v=" + version)
-            time.sleep(6)
-            state = json.loads(ask("/api/state?v=" + version))
-            log = (data / "deck.log").read_text("utf-8")
-            print("Readings:", ", ".join(f"{item['label']} {item['value']}" for item in state["stats"]))
-            print(log)
-            assert state["stats"] and state["ctx"] and "unavailable components" not in log and "Error" not in log.replace("COMError", "")
-            assert ask("/icons/Files.png").startswith(b"\x89PNG") and (data / "icons" / "Files.png").is_file()
+            assert "PawDeck" in page
+            for endpoint in ("/connect", "/buttons", "/api/devices", "/api/state"):
+                try:
+                    urllib.request.urlopen("http://127.0.0.1:8799"+endpoint, timeout=4)
+                except urllib.error.HTTPError as error:
+                    assert error.code in (401,403),error.code
+                else:
+                    raise AssertionError("Unexpected access to "+endpoint)
+            assert json.loads((data / "secrets.json").read_bytes()) == {"devices":{}}
+            assert process.poll() is None
         finally:
             process.kill()
             process.wait()

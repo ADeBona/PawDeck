@@ -5,7 +5,9 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
-    "README.md", "requirements.txt",
+    "VERSION","LICENSE","SECURITY.md","CHANGELOG.md","CONTRIBUTING.md",
+    "app/access.py","app/transport.py","app/jobs.py","app/web/devices.html","app/web/local.html","app/web/request.js",
+    "tools/build_integrations.ps1", "README.md", "requirements.txt",
     "Start-PawDeck.bat", "Enable-Startup.bat", "Show-PIN.bat", "Edit-Buttons.bat",
     "app/server.py", "app/windows_controls.py", "app/windows_icons.py",
     "app/launchers.py", "app/start_menu.py", "app/network.py", "app/ets2.py", "app/minecraft.py",

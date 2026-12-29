@@ -26,3 +26,12 @@ dist/
 .idea/
 Thumbs.db
 .DS_Store
+
+**/tls/
+*.pem
+*.key
+*.pfx
+**/devices.json
+app/lib/
+app/backup-*/
+*.lnk
