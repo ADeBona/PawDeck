@@ -1015,7 +1015,7 @@ function showContext(c){
   var status=known?(off?'Inactive':'Active'):'…';
   b.innerHTML=i?(off?ICON.deaf:ICON.phones):(off?ICON.micoff:ICON.mic);
   b.appendChild(make('span','',status));
-  b.classList.toggle('off',off);b.disabled=!c.discord;
+  b.classList.toggle('off',off);b.disabled=!c.discord||!known;
   b.setAttribute('aria-label',label+' Discord, '+status);
   b.setAttribute('title',label+' Discord');
   b.setAttribute('aria-pressed',String(!off&&known));

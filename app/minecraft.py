@@ -211,6 +211,7 @@ def _active():
     return (hwnd,folder) if folder else None
 
 def _busy(folder):
+    folder=folder.resolve()
     for proc in psutil.process_iter(['name']):
         if (proc.info['name'] or '').lower() in ('javaw.exe','java.exe','java','javaw'):
             try:
