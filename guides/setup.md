@@ -1,15 +1,15 @@
 # Install and manage PawDeck
 
-[Home](../README.md) · [Control reference](controls.md) · [Customization](customize.md) · [Windows ZIP](https://github.com/milktimo6/PawDeck/releases/latest/download/PawDeck-Windows.zip)
+[Home](../README.md) · [Control reference](controls.md) · [Customization](customize.md) · [Windows installer](https://github.com/milktimo6/PawDeck/releases/latest/download/PawDeck-Setup.exe) · [Windows ZIP](https://github.com/milktimo6/PawDeck/releases/latest/download/PawDeck-Windows.zip)
 
 ## Before you start
 
-- Use a Windows 10 or 11 x64 PC with [Python 3.13 or 3.14 x64](https://www.python.org/downloads/windows/). The launcher tries `py -3.14`, then `py -3.13`, then `python`. Include the Python launcher or add Python to PATH.
+- Use a Windows 10 or 11 x64-compatible PC, with a signed-in desktop session. The installer includes the runtime and does not require Python or administrator privileges. If you choose the ZIP instead, install [Python 3.13 or 3.14 x64](https://www.python.org/downloads/windows/). The batch launcher tries `py -3.14`, then `py -3.13`, then `python`. Include the Python launcher or add Python to PATH.
 - Use a tablet or another device with a modern browser that supports cookies, Fetch, CSS Grid and JavaScript. Landscape works best. The full-screen button depends on browser support.
 - Connect the PC and tablet to the same trusted private network. Ethernet on the PC and Wi-Fi on the tablet work together if the router allows devices to reach each other. Guest networks often isolate clients.
-- The first run needs internet access to install the dependencies in [requirements.txt](../requirements.txt). The dashboard is local. Individual services such as Spotify may need their own connections.
+- The ZIP first run needs internet access to install dependencies in [requirements.txt](../requirements.txt). The installer bundles them. The dashboard is local; individual services such as Spotify may need their own connections. No PawDeck account, mobile app, dedicated hardware, games or mods are required for the basic dashboard. A camera is optional because pairing also supports a typed PIN.
 
-## Install and pair
+## Install from the ZIP and pair
 
 1. Download **PawDeck-Windows.zip** from [Releases](https://github.com/milktimo6/PawDeck/releases/latest). Extract everything into a permanent folder that your Windows account can write to. Keep the folder structure intact.
 2. Run `Start-PawDeck.bat` as your regular Windows user. It creates a private `.venv` folder, installs packages and gathers launcher icons. Leave the console open while testing.
@@ -22,7 +22,7 @@
 
 `PawDeck-Setup.exe` contains everything it needs and installs without administrator rights. The file is not signed, so Windows can show **Windows protected your PC**. Check that you downloaded it from [Releases](https://github.com/milktimo6/PawDeck/releases/latest), then choose **More info → Run anyway**. If Windows asks about the network, allow PawDeck on private networks only.
 
-PawDeck starts with an icon near the clock. Windows can hide it behind the arrow. Its menu shows the QR code, opens the settings folder, starts PawDeck when you sign in and quits. The batch files and the Python steps in this guide are not needed.
+PawDeck starts with an icon near the clock. Windows can hide it behind the arrow. Its menu includes **Pair a tablet**, **Edit your buttons**, **Open the settings folder**, **Start when I sign in** and **Quit PawDeck**. Pair using the local QR or manual address and PIN. The batch files and the Python steps in this guide are not needed.
 
 | Task | Steps |
 | --- | --- |
@@ -31,13 +31,13 @@ PawDeck starts with an icon near the clock. Windows can hide it behind the arrow
 | Add the game integrations | Use the files in `%LOCALAPPDATA%\Programs\PawDeck\integrations`. |
 | Remove | Quit PawDeck and uninstall it in Windows **Settings → Apps**. Your settings stay in `%APPDATA%\PawDeck` until you delete that folder. |
 
-Use one version at a time. Both use port `8787`.
+Use one version at a time. Both use port `8787` by default. Migrating from the ZIP to the installer uses a different settings folder; pair the tablet again and copy only compatible personal settings locally if desired. Disable the old batch startup shortcut to avoid starting both copies.
 
 ## Automatic startup
 
-After the first successful run, use `Enable-Startup.bat`. It adds a **PawDeck** shortcut to your account’s Startup folder. The server starts in the background when that user signs in. It needs the signed-in desktop to control applications. Start only one copy.
+For the installed app, enable **Start when I sign in** from the tray menu. For the ZIP, after the first successful run, use `Enable-Startup.bat`. It adds a **PawDeck** shortcut to your account’s Startup folder. The server starts in the background when that user signs in. It needs the signed-in desktop to control applications. Start only one copy.
 
-To disable startup, press **Win + R**, open `shell:startup` and remove the PawDeck shortcut. This leaves an already running session active until you stop it or sign out.
+For the installer, toggle the tray option off. For the ZIP, to disable startup, press **Win + R**, open `shell:startup` and remove the PawDeck shortcut. This leaves an already running session active until you stop it or sign out.
 
 ## Maintenance
 
@@ -75,8 +75,8 @@ Keep configuration, secrets, backups, logs and personal paths out of shared copi
 | --- | --- |
 | Batch file exits or package installation fails | Confirm the 64-bit Python version and internet access. Run from a writable, fully extracted folder. Check the first error in the console. |
 | The tablet cannot connect | Try the PC loopback address on the PC first. On the tablet, use the PC’s printed LAN address. PawDeck prints one for each local network with a router and skips VPN adapters. Check the private firewall profile, guest isolation and whether the PC’s address changed. Some VPN apps block local devices until you allow LAN access in their settings. If the tablet’s camera opens a browser that you do not use, type the address and the PIN in the right one. |
-| The port is busy | Check for another PawDeck instance. If needed, stop the server, change `port` in `app/config.json` to an unused port, then restart and update the bookmark and firewall rule. |
-| Pairing fails | Reread `Show-PIN.bat` in the running installation. After five failed attempts, wait a minute. Allow cookies and use the exact host and port shown. |
+| The port is busy | Check for another PawDeck instance. If needed, stop the server, change `port` in `app/config.json` to an unused port, then restart and update the bookmark and firewall rule. For the installer, use the config in its settings folder. |
+| Pairing fails | Open **Pair a tablet** from the tray or run `Show-PIN.bat` in the running ZIP installation. After five failed attempts, wait a minute. Allow cookies and use the exact host and port shown. |
 | A tile shows a cat or fails to open | Choose the app again from the tablet. For an app defined in `app/launchers.py`, check its app ID and icon location with the [launcher example](customize.md#edit-the-launcher-row). |
 | No temperature or GPU reading | See [performance sensors](controls.md#home). Missing data does not prevent other controls from working. |
 | Game buttons stay disabled | Put the game in focus. Verify the executable or game folder, bindings, mods and setup in the [control guide](controls.md). |

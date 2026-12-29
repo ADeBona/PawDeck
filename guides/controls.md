@@ -43,7 +43,7 @@ Status depends on what the desktop client exposes through Windows accessibility.
 
 ## Buttons
 
-Add up to 20 buttons of your own. Open the **Buttons** page on the tablet and tap **Open the editor on the PC**, or run `Edit-Buttons.bat` on the PC. The editor opens in the PC’s browser.
+Add up to 20 buttons of your own. Open the **Buttons** page on the tablet and tap **Open the editor on the PC**, choose **Edit your buttons** in the installed app’s tray menu, or run `Edit-Buttons.bat` from the ZIP on the PC. The editor opens in the PC’s browser.
 
 Give each button a name, a symbol and a color, then choose what it does. A button can have up to 12 steps, which run in order.
 
@@ -88,7 +88,7 @@ The 47 fixed commands use keyboard scan codes. The labels below describe typical
 
 ### Live indicators
 
-With the game closed, copy `integrations/ets2/PawDeckTelemetry.dll` from the Windows ZIP into `bin/win_x64/plugins` inside the game directory. Create the plugins folder if needed. The same file works in both games. Start the game and accept the SDK notice if you want to load this plugin.
+With the game closed, copy `integrations/ets2/PawDeckTelemetry.dll` from the Windows ZIP or the installed PawDeck integrations folder into `bin/win_x64/plugins` inside the game directory. Create the plugins folder if needed. The same file works in both games. Start the game and accept the SDK notice if you want to load this plugin.
 
 The telemetry plugin reports parking lights, low beams, high beams, engine, wipers, parking brake, beacon and hazards. Three dots represent off, parking and low beams. High beams have a separate blue indicator. Changes from a wheel or keyboard also appear on the tablet. Without telemetry the commands still work, but switch positions are unknown. The GPS uses Windows capture independently.
 
@@ -122,7 +122,7 @@ The telemetry plugin reports parking lights, low beams, high beams, engine, wipe
 
 1. Prepare the profile with compatible mods. Launch it once, close the game and back up your profile before editing keybindings.
 2. In **Set up keys**, locate the profile. Expand the proposed changes, then use **Add shortcuts** if needed. PawDeck keeps existing bindings and backs up an existing `config/litematica.json` before writing. Review conflicts with other mods yourself.
-3. For live status on Fabric, select **Install Easy Place and Auto Pick indicators**. Alternatively copy `integrations/minecraft/pawdeck.jar` into that profile’s `mods` folder once. Restart Minecraft. The mod needs Java 17 or newer and a compatible Fabric Loader, Litematica and MaLiLib combination.
+3. For live status on Fabric, select **Install Easy Place and Auto Pick indicators**. Alternatively copy `integrations/minecraft/pawdeck.jar` from the Windows ZIP or installed PawDeck integrations folder into that profile’s `mods` folder once. Restart Minecraft. The mod needs Java 17 or newer and a compatible Fabric Loader, Litematica and MaLiLib combination.
 4. Focus the game on the PC. Try a layer control with a schematic loaded. Avoid pressing shortcuts while using chat or other in-game text fields. Check your server’s mod rules before using placement aids.
 
 | Group | Actions |

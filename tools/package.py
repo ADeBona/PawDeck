@@ -24,7 +24,9 @@ FILES = (
     "docs/index.html", "docs/site.css", "docs/site.js",
     "docs/assets/home.png", "docs/assets/truck.png", "docs/assets/music.png",
     "docs/assets/light.png", "docs/assets/minecraft.png", "docs/assets/settings.png",
-    "docs/assets/mark.png",
+    "docs/assets/mark.png", "docs/assets/apps.png", "docs/assets/output.png",
+    "docs/assets/buttons.png", "docs/assets/ats.png", "docs/assets/editor.png",
+    "docs/assets/demo-home.mp4", "docs/assets/demo-games.mp4",
 )
 
 

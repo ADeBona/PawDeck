@@ -4,10 +4,15 @@ const $ = selector => document.querySelector(selector);
 const screens = {
   home: [$('#preview').alt, $('#caption').textContent],
   music: ['PawDeck landscape player with sample artwork', 'Expand the Spotify player and tap the artwork to open your library.'],
-  truck: ['PawDeck truck controls, live indicators and an illustrative GPS route', 'This sample route illustrates where your own in-game GPS crop appears.'],
+  truck: ['Euro Truck Simulator 2 controls, sample indicators and GPS route', 'The GPS view mirrors a crop of the visible map; the optional telemetry plugin supplies switch feedback.'],
+  ats: ['American Truck Simulator controls and example GPS route', 'The same 47 truck commands and independent saved GPS crop are available in American Truck Simulator.'],
   minecraft: ['PawDeck Litematica panel with Easy Place and Auto Pick enabled', 'Switch layers, manage schematics and see Easy Place and Auto Pick status.'],
   light: ['PawDeck Home in light mode with lavender accents', 'Try a lighter dashboard with a fixed lavender accent.'],
-  settings: ['PawDeck appearance dialog with theme and color settings', 'Tap the cat to change the panel name, theme or color source.']
+  settings: ['PawDeck appearance dialog with theme and color settings', 'Tap the cat to change the panel name, theme or color source.'],
+  apps: ['Choose apps from an example Windows Start menu', 'Select up to eight installed apps, reorder the row, and save it from your tablet.'],
+  output: ['Windows audio output picker with example devices', 'Switch the default Windows output without leaving your game.'],
+  buttons: ['PawDeck custom buttons with sample command tiles', 'Use the PC editor to create up to 20 buttons and ordered macros; tap them from your paired tablet.'],
+  editor: ['PawDeck PC button editor with sample action steps', 'Define the action, symbol, color and ordered steps on the PC; your paired tablet only sees the button.']
 };
 const prompts = {
   replace: $('#prompt').textContent,
