@@ -55,6 +55,11 @@ def main(folder=app/'icons'):
         'EpicGames':[local/'Epic Games/Launcher/EpicGamesLauncher.exe',x86/'Epic Games/Launcher/Portal/Binaries/Win64/EpicGamesLauncher.exe'],
         'Files':[windows/'explorer.exe']
     }
+    import launchers
+    for name in ("Browser","Brave","Steam","Spotify","Telegram","Discord","Epic Games"):
+        path=launchers.locate(name)
+        if path and path.lower().endswith(".exe"):
+            apps.setdefault(name.replace(" ",""),[]).insert(0,Path(path))
     for name,paths in apps.items():
         dest=folder/(name+'.png')
         for path in paths:

@@ -11,7 +11,7 @@
   h1 { font-size: 30px; font-weight: 600; margin-bottom: 8px; }
   p { color: #b5b3ac; }
   #codes { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; margin: 28px 0; }
-  figure { width: 310px; }
+  figure { width: 310px; max-width:100%; } code{display:block;overflow-wrap:anywhere;margin-top:12px;color:#a8bbce;font-size:14px}
   figure svg { display: block; width: 310px; height: 310px; background: #fff; border-radius: 18px; }
   figcaption { margin-top: 12px; color: #f2efe9; font-size: 20px; }
   strong { color: #78ebc4; font-size: 30px; font-weight: 600; letter-spacing: 5px; margin-left: 8px; vertical-align: middle; }
@@ -24,10 +24,17 @@
   <p>Connect the tablet to the same network as this PC, then scan the code with its camera.</p>
   <div id="codes">__CODES__</div>
   <p>__HINT__</p>
-  <p>No camera? Type the address in the tablet’s browser and enter the PIN <strong>__PIN__</strong></p>
-  <p id="note">The code contains the PIN. Do not share pictures of it.</p>
+  <p>Check the certificate fingerprint above on the tablet. Then enter the one-time PIN <strong>__PIN__</strong></p>
+  <p id="note"><span id="seconds"></span> · Keep the PIN private. <a style="color:#78ebc4" href="/devices">Devices and permissions</a></p>
 </main>
 <script>
+let seconds=__SECONDS__;
+function tick(){
+ document.getElementById('seconds').textContent=seconds>0?'Expires in '+seconds+' s':'Pairing closed. Use the tray to start again.';
+ if(seconds--<=0){document.querySelector('strong').textContent='';return;}
+ setTimeout(tick,1000);
+}
+tick();
 if (!document.querySelector('figure')) setTimeout(function () { location.reload(); }, 3000);
 </script>
 </body>

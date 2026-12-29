@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
 """PawDeck LAN server for Windows."""
 import hashlib
-import hmac
+import access
+from access import save as save_json
+import transport
+import ssl
+from jobs import Worker
+import re
+from html import escape
 import ipaddress
 import json
 import logging
 import logging.handlers
 import os
-import secrets
 import sys
 import threading
 import time
 import urllib.parse
-import webbrowser
 import ets2
 import minecraft
 from launchers import ICON_NAMES, ROW_LIMIT
@@ -53,37 +57,15 @@ if sys.stdout is not None:
     log.addHandler(logging.StreamHandler(sys.stdout))
 
 
-def load_json(path):
-    try:
-        return json.loads(path.read_text("utf-8"))
-    except FileNotFoundError:
-        return {}
-    except ValueError as e:
-        log.error("Invalid JSON in %s (%s)", path.name, e)
-        sys.exit(1)
+first_start = not CONFIG_FILE.exists()
+config = access.settings(CONFIG_FILE, DEFAULT_CONFIG)
+PORT = config["port"]
+auth = access.Access(SECRETS_FILE)
+fingerprints = {}
 
-
-def save_json(path, data, mode=0o644):
-    tmp = path.with_suffix(".tmp")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, path)
-
-
-config = {**DEFAULT_CONFIG, **load_json(CONFIG_FILE)}
-config.pop("city", None)
-config.pop("disk", None)
-save_json(CONFIG_FILE, config)
-PORT = int(config["port"])
-
-secret = load_json(SECRETS_FILE)
-first_start = not secret
-if first_start:
-    secret = {"pin": f"{secrets.randbelow(10**6):06d}", "token": secrets.token_urlsafe(32)}
-    save_json(SECRETS_FILE, secret, 0o600)
 
 backend = Backend(config)
+start_worker = Worker("start-menu")
 custom.FILE = CONFIG_FILE.with_name("buttons.json")
 
 
@@ -172,9 +154,18 @@ def choose_apps(ids):
     return {"row": [app["id"] for app in backend.row]}
 
 
+def game_loop():
+    while True:
+        if active():
+            game = guarded(ets2.status)
+            mc = guarded(minecraft.status)
+            signature = guarded(custom.signature, "")
+            with lock:
+                state.update(ets2=game, minecraft=mc, buttons=signature)
+        time.sleep(.8 if active() else 1.5)
+
+
 def snapshot(spotify_only=False):
-    game = guarded(ets2.status)
-    mc = guarded(minecraft.status)
     with lock:
         media = dict(state.get("spotify",{"status":"closed"}) if spotify_only else state["media"])
         if media["status"] == "playing":
@@ -183,17 +174,16 @@ def snapshot(spotify_only=False):
                 media["pos"] = min(media["dur"], media["pos"])
         key = media.pop("art_key", "")
         media["art"] = "/art?k=" + urllib.parse.quote(key, safe="") if key else ""
-        return {"appearance":appearance(),"buttons": guarded(custom.signature, ""),"minecraft": mc, "ets2": game, "ctx": state.get("ctx"), "media": media, "volume": state["volume"], "mixer": state["mixer"], "name": config["name"],
+        return {"appearance":appearance(),"buttons": state.get("buttons",""),"minecraft": state.get("minecraft"), "ets2": state.get("ets2"), "ctx": state.get("ctx"), "media": media, "volume": state["volume"], "mixer": state["mixer"], "name": config["name"],
                 "stats": state["stats"]}
 
 
-pin_fails = []
 allowed_hosts = {f"localhost:{PORT}", f"127.0.0.1:{PORT}"}
 lan_servers = {}
 
 
 WEB = ROOT / "web"
-ASSETS = {"/dashboard.css": "text/css", "/dashboard.js": "text/javascript", "/symbols.js": "text/javascript"}
+ASSETS = {"/dashboard.css": "text/css", "/dashboard.js": "text/javascript", "/symbols.js": "text/javascript", "/request.js": "text/javascript"}
 
 def page_version():
     """Invalidate the tablet when any part of the interface is updated."""
@@ -207,23 +197,40 @@ def page_version():
 
 
 def connect_page():
-    """Show the address, the PIN and a QR code that holds both. Only this PC can open the page."""
+    pin = auth.current_pin()
     codes = []
     for ip in list(lan_servers):
-        address = f"http://{ip}:{PORT}/"
-        code = segno.make(f"{address}#pin={secret['pin']}", error="m", micro=False).svg_inline(omitsize=True) if segno else ""
-        codes.append(f"<figure>{code}<figcaption>{address}</figcaption></figure>")
+        address = f"https://{ip}:{PORT}/"
+        code = segno.make(address, error="m", micro=False).svg_inline(omitsize=True) if segno and pin else ""
+        codes.append(f"<figure>{code}<figcaption>{address}</figcaption><code>SHA-256 {fingerprints.get(ip,'')}</code></figure>")
     waiting = "<p>Connect this PC to your network. Its address appears here.</p>"
     hint = "This PC is on more than one network. If a code does not open, try the next one." if len(codes) > 1 else ""
     html = (WEB / "connect.html").read_text("utf-8")
-    return html.replace("__CODES__", "".join(codes) or waiting).replace("__HINT__", hint).replace("__PIN__", secret["pin"])
+    seconds = max(0,int(auth.until-time.monotonic())) if pin else 0
+    return html.replace("__CODES__", "".join(codes) or waiting).replace("__HINT__", hint).replace("__PIN__", pin or "Closed").replace("__SECONDS__",str(seconds))
+
+
+def unlocked():
+    """Only allow remote use on the interactive Windows desktop."""
+    import ctypes as c
+    user = c.WinDLL("user32")
+    user.OpenInputDesktop.restype = c.c_void_p
+    desktop = user.OpenInputDesktop(0,False,1)
+    if not desktop:
+        return False
+    try:
+        name = c.create_unicode_buffer(128)
+        n = c.c_ulong()
+        return bool(user.GetUserObjectInformationW(c.c_void_p(desktop),2,name,c.sizeof(name),c.byref(n)) and name.value.lower()=="default")
+    finally:
+        user.CloseDesktop(c.c_void_p(desktop))
 
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version = "deck"
     sys_version = ""
-    timeout = 60
+    timeout = 12
 
     def log_message(self, *args):
         pass
@@ -233,50 +240,78 @@ class Handler(BaseHTTPRequestHandler):
             body = json.dumps(body, ensure_ascii=False).encode()
         self.send_response(code)
         for k, v in (("Content-Type", kind), ("Content-Length", str(len(body))), ("Cache-Control", cache),
-                     ("X-Content-Type-Options", "nosniff"), ("X-Frame-Options", "DENY"), *extra):
+                     ("X-Content-Type-Options", "nosniff"), ("Referrer-Policy","no-referrer"),
+                     ("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"), ("X-Frame-Options", "DENY"), *extra):
             self.send_header(k, v)
         self.end_headers()
         self.wfile.write(body)
 
     def trusted(self):
-        """Require a LAN client and an explicit, local Host header."""
         ip = ipaddress.ip_address(self.client_address[0])
-        return (ip.is_private or ip.is_loopback) and self.headers.get("Host", "") in allowed_hosts
+        hosts = self.headers.get_all("Host", [])
+        if len(hosts)!=1 or hosts[0] not in allowed_hosts or not ip.is_private:
+            return False
+        local = self.local()
+        protocol = "http://" if local else "https://"
+        if not local and (not isinstance(self.connection,ssl.SSLSocket) or not unlocked()):
+            return False
+        origin = protocol + hosts[0]
+        return self.headers.get_all("Origin",[origin]) == [origin] and self.headers.get("Sec-Fetch-Site")!="cross-site"
 
-    def paired(self):
+    def local(self):
+        return (ipaddress.ip_address(self.client_address[0]).is_loopback and
+                self.server.server_address[0]=="127.0.0.1" and self.headers.get("Host","").split(":")[0] in ("localhost","127.0.0.1"))
+
+    def identity(self):
         c = SimpleCookie()
         try:
             c.load(self.headers.get("Cookie", ""))
-        except Exception:
-            return False
-        return "deck" in c and hmac.compare_digest(c["deck"].value.encode(), secret["token"].encode())
+            key = "paw_admin" if self.local() else "__Host-paw"
+            if key in c:
+                return auth.session(c[key].value,self.local())
+        except (ValueError,TypeError):
+            pass
+        return None
 
-    def local(self):
-        """Accept only pages opened on this PC. A tablet can tap the custom buttons but not define them."""
-        host = "http://" + self.headers.get("Host", "")
-        return ipaddress.ip_address(self.client_address[0]).is_loopback and self.headers.get("Origin", host) == host
+    def admin(self):
+        return self.local() and (self.identity() or {}).get("role")=="admin"
+
+    def denied(self):
+        return self.send(403,{"error":"Use the PawDeck tray menu on the PC."})
 
     def do_GET(self):
+        try:
+            return self.get_page()
+        except (OSError,ValueError,TypeError,KeyError,RuntimeError,RecursionError):
+            return self.send(503,{"error":"Service unavailable."})
+
+    def get_page(self):
         global last_seen, spotify_seen
         if not self.trusted():
             return self.send(403, {"error": "Access denied"})
         url = urllib.parse.urlparse(self.path)
         q = {k: v[0] for k, v in urllib.parse.parse_qs(url.query).items()}
-        if url.path == "/connect":
-            if not ipaddress.ip_address(self.client_address[0]).is_loopback:
-                return self.send(403, {"error": "Open this page on the PC"})
-            return self.send(200, connect_page().encode(), "text/html; charset=utf-8")
+        user = self.identity()
+        if url.path=="/request.js":
+            return self.send(200,(WEB/"request.js").read_bytes(),"text/javascript; charset=utf-8")
+        if url.path=="/local" and self.local():
+            return self.send(200,(WEB/"local.html").read_bytes(),"text/html; charset=utf-8")
+        if url.path in ("/connect","/devices","/buttons","/api/devices","/api/editor"):
+            if not self.admin():
+                return self.denied()
+            if url.path=="/api/devices":
+                return self.send(200,{"devices":auth.listed()})
+            if url.path=="/connect":
+                return self.send(200,connect_page().encode(),"text/html; charset=utf-8")
+            if url.path in ("/devices","/buttons"):
+                return self.send(200,(WEB/(url.path[1:]+".html")).read_bytes(),"text/html; charset=utf-8")
         if url.path == "/":
-            if not self.paired():
-                return self.send(200, (WEB / "pair.html").read_bytes(), "text/html; charset=utf-8")
-            html = (WEB / "dashboard.html").read_text("utf-8").replace("__VERSION__", page_version())
+            if not user:
+                page="local.html" if self.local() else "pair.html"
+                return self.send(200,(WEB/page).read_bytes(),"text/html; charset=utf-8")
+            html = (WEB / "dashboard.html").read_text("utf-8").replace("__VERSION__",page_version()).replace("__DECK_NAME__",escape(config["name"]))
             return self.send(200, html.encode(), "text/html; charset=utf-8")
-        if url.path == "/buttons":
-            if not self.local():
-                return self.send(403, {"error": "Open this page on the PC"})
-            page = "buttons.html" if self.paired() else "pair.html"
-            return self.send(200, (WEB / page).read_bytes(), "text/html; charset=utf-8")
-        if not self.paired():
+        if not user:
             return self.send(401, {"error": "Pairing required"})
         try:
             if url.path in ASSETS:
@@ -290,10 +325,10 @@ class Handler(BaseHTTPRequestHandler):
                 if spotify_only: spotify_seen=last_seen
                 if not was_active or start_player:
                     wake.set()
-                return self.send(200, snapshot(spotify_only))
+                return self.send(200,dict(snapshot(spotify_only),access=user))
             if url.path == "/api/buttons":
                 return self.send(200, {"buttons": custom.public()})
-            if url.path == "/api/editor" and self.local():
+            if url.path == "/api/editor" and self.admin():
                 return self.send(200, {"buttons": custom.buttons(), "limits": [custom.MAX_BUTTONS, custom.MAX_STEPS],
                                        "colors": custom.COLORS, "keys": sorted(custom.SCAN)})
             if url.path in {"/icons/"+n+".png" for n in ICON_NAMES}:
@@ -301,9 +336,9 @@ class Handler(BaseHTTPRequestHandler):
                 if not icon.is_file(): icon=ROOT / "icons" / "PawDeck.png"
                 return self.send(200,icon.read_bytes(),"image/png",cache="private, max-age=604800")
             if url.path == "/api/apps":
-                return self.send(200, {"apps": backend.app_choices(), "row": backend.row, "limit": ROW_LIMIT})
+                return self.send(200, {"apps": start_worker.call(backend.app_choices,key="apps"), "row": backend.row, "limit": ROW_LIMIT})
             if url.path.startswith("/appicon/"):
-                icon = backend.app_icon(url.path[9:].removesuffix(".png"))
+                icon = start_worker.call(lambda:backend.app_icon(url.path[9:].removesuffix(".png")),key=url.path)
                 if icon:
                     return self.send(200, icon, "image/png", cache="private, max-age=86400")
             if url.path.startswith("/mixicon/"):
@@ -316,30 +351,74 @@ class Handler(BaseHTTPRequestHandler):
                 art = backend.art(q.get("k", ""))
                 if art:
                     return self.send(200, art[0], art[1], cache="private, max-age=86400")
-        except (OSError, ValueError, KeyError) as e:
+        except (OSError, ValueError, KeyError, RuntimeError) as e:
             log.warning("[GET %s] %s: %s", url.path, type(e).__name__, e)
             return self.send(502, {"error": "Service unavailable"})
         self.send(404, {"error": "Not found"})
 
     def do_POST(self):
-        length = int(self.headers.get("Content-Length") or 0)
+        try:
+            self.submit()
+        except (ValueError,TypeError,OverflowError,RecursionError,KeyError):
+            self.send(400,{"error":"Invalid request."})
+        except (OSError,RuntimeError):
+            self.send(503,{"error":"The PC is busy. Please retry."})
+
+    def submit(self):
+        lengths=self.headers.get_all("Content-Length",[])
+        if len(lengths)!=1 or not re.fullmatch("[0-9]{1,6}",lengths[0]) or "Transfer-Encoding" in self.headers:
+            self.close_connection=True
+            return self.send(400,{"error":"Invalid request length."})
+        length=int(lengths[0])
         if not 0 <= length <= (200_000 if self.path == "/api/editor" else 4096):
             self.close_connection = True
             return self.send(413, {"error": "Request too large"})
         raw = self.rfile.read(length)
+        if len(raw)!=length:
+            self.close_connection=True
+            return self.send(400,{"error":"Incomplete request."})
 
-        if not self.trusted() or self.headers.get("X-Deck") != "1":
-            return self.send(403, {"error": "Access denied"})
+        if not self.trusted() or self.headers.get_all("X-Deck",[])!=["1"]:
+            return self.denied()
         try:
             body = json.loads(raw or b"{}")
         except ValueError:
             body = None
         if not isinstance(body, dict):
             return self.send(400, {"error": "Invalid request"})
-        if self.path == "/api/pair":
-            return self.pair(body)
-        if not self.paired():
-            return self.send(401, {"error": "Pairing required"})
+        if self.path == "/api/local" and self.local():
+            record=auth.redeem(str(body.get("key","")))
+            if not record:return self.denied()
+            token,page=record
+            cookie=f"paw_admin={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=900"
+            return self.send(200,{"page":page},extra=[("Set-Cookie",cookie)])
+        if self.path == "/api/pair" and not self.local():
+            status,token=auth.pair(self.client_address[0],body.get("pin"))
+            if status!=200:return self.send(status,{"error":token})
+            cookie=f"__Host-paw={token}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age={access.LIFETIME}"
+            return self.send(200,{"ok":True},extra=[("Set-Cookie",cookie)])
+        user=self.identity()
+        if not user:
+            return self.send(401,{"error":"Pairing required"})
+        if self.path in ("/api/editor","/api/devices"):
+            if not self.admin():return self.denied()
+            if self.path=="/api/devices":
+                auth.change(body.get("device"),body.get("action"))
+                custom.cancel()
+                return self.send(200,{"devices":auth.listed()})
+        if user["role"]=="view":
+            return self.send(403,{"error":"View only. Change access on the PC."})
+        device=user["id"]
+        if self.path=="/api/gps":
+            preview=body.get("preview") is True
+            if not auth.allow(device,"preview" if preview else "gps",5 if preview else .06):
+                return self.send(429,{"error":"Please wait before refreshing the GPS."})
+            if preview and not self.admin() and not auth.take(device,"preview"):
+                return self.send(403,{"error":"Allow one GPS preview in Devices on the PC first."})
+        if self.path=="/api/litematica" and "apply" in body and not self.admin() and not auth.take(device,"setup"):
+            return self.send(403,{"error":"Allow one Minecraft change in Devices on the PC first."})
+        if self.path=="/api/action" and body.get("id") in ("button","cancel_button") and not user["macros"]:
+            return self.send(403,{"error":"Enable macros for this tablet in Devices on the PC."})
         if self.path == "/api/appearance":
             try:
                 return self.send(200,customize(body))
@@ -377,8 +456,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(503,{"error":"GPS unavailable. Try borderless windowed mode."})
             return self.send(200,jpeg,"image/jpeg",extra=(("X-Deck-Lights", str(ets2.lights(ets2.running()))),)) if jpeg else self.send(204)
         if self.path == "/api/editor":
-            if not self.local():
-                return self.send(403, {"error": "Edit the buttons on the PC"})
+            if body.get("test") is True:
+                try:
+                    custom.test(body.get("button"))
+                    return self.send(200,{"ok":True})
+                except (RuntimeError,ValueError) as error:
+                    return self.send(400,{"error":str(error)})
             try:
                 return self.send(200, {"buttons": custom.save(body.get("buttons"))})
             except ValueError as e:
@@ -396,21 +479,6 @@ class Handler(BaseHTTPRequestHandler):
             return self.action(body)
         self.send(404, {"error": "Not found"})
 
-    def pair(self, body):
-        with lock:
-            now = time.time()
-            pin_fails[:] = [t for t in pin_fails if now - t < 60]
-            blocked = len(pin_fails) >= 5
-            good = not blocked and hmac.compare_digest(str(body.get("pin", "")).encode(), secret["pin"].encode())
-            if not blocked and not good:
-                pin_fails.append(now)
-        if blocked:
-            return self.send(429, {"error": "Too many attempts. Try again in a minute."})
-        if not good:
-            return self.send(403, {"error": "Incorrect PIN"})
-        cookie = f"deck={secret['token']}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000"
-        self.send(200, {"ok": True}, extra=[("Set-Cookie", cookie)])
-
     def action(self, body):
         """Execute only actions supported by the backend."""
         try:
@@ -418,9 +486,9 @@ class Handler(BaseHTTPRequestHandler):
                 note = minecraft.command(str(body.get("value", "")))
             elif body.get("id") == "button":
                 note = custom.press(str(body.get("value", "")))
-            elif body.get("id") == "button_editor":
-                webbrowser.open(f"http://127.0.0.1:{PORT}/buttons#pin={secret['pin']}")
-                note = "The editor is open on the PC"
+            elif body.get("id") == "cancel_button":
+                custom.cancel()
+                note = "Stop requested."
             else:
                 note = backend.action(str(body.get("id", "")), body.get("value"))
         except KeyError:
@@ -445,6 +513,31 @@ class Handler(BaseHTTPRequestHandler):
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
+    tls = None
+
+    def __init__(self,*args,**kwargs):
+        self.slots=threading.BoundedSemaphore(32)
+        super().__init__(*args,**kwargs)
+
+    def process_request(self,request,address):
+        if not self.slots.acquire(False):
+            return self.shutdown_request(request)
+        try:
+            super().process_request(request,address)
+        except Exception:
+            self.slots.release()
+            raise
+
+    def process_request_thread(self,request,address):
+        try:
+            if self.tls:
+                request.settimeout(4)
+                request=self.tls.wrap_socket(request,server_side=True)
+            super().process_request_thread(request,address)
+        except OSError:
+            request.close()
+        finally:
+            self.slots.release()
 
     allow_reuse_address = os.name != "nt"
 
@@ -456,13 +549,17 @@ def follow_network(servers):
         if ip in servers:
             continue
         try:
-            servers[ip] = Server((ip, PORT), Handler)
+            ctx,fp = transport.context(DATA/"tls",ip)
+            server = Server((ip, PORT), Handler)
+            server.tls = ctx
+            fingerprints[ip] = fp
+            servers[ip] = server
         except OSError as e:
             log.warning("[network] %s: %s", ip, e)
             continue
         allowed_hosts.add(f"{ip}:{PORT}")
         threading.Thread(target=servers[ip].serve_forever, daemon=True).start()
-        log.info("Open this address on the tablet http://%s:%s", ip, PORT)
+        log.info("Open this address on the tablet https://%s:%s", ip, PORT)
     for ip in [ip for ip in servers if wanted and ip not in wanted]:
         old = servers.pop(ip)
         allowed_hosts.discard(f"{ip}:{PORT}")
@@ -472,7 +569,7 @@ def follow_network(servers):
 
 def lan_loop():
     while True:
-        follow_network(lan_servers)
+        guarded(lambda:follow_network(lan_servers))
         time.sleep(10)
 
 
@@ -482,10 +579,8 @@ def main():
     except OSError:
         log.error("Port %s is already in use. Check if PawDeck is already running.", PORT)
         return 1
-    for target in (media_loop, stats_loop, lan_loop):
+    for target in (media_loop, stats_loop, game_loop, lan_loop):
         threading.Thread(target=target, daemon=True).start()
-    if first_start:
-        webbrowser.open(f"http://127.0.0.1:{PORT}/connect")
     try:
         local.serve_forever()
     except KeyboardInterrupt:
@@ -494,4 +589,6 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.modules["server"] = sys.modules[__name__]
+    import tray
+    sys.exit(tray.main())

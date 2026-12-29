@@ -79,6 +79,8 @@ def lights(pid):
         return 0
     read = 4 # FILE_MAP_READ
     handle = _kernel.OpenFileMappingW(read, False, f'Local\\PawDeck.Lights.v1.{pid:08x}')
+    if not handle:  # Older telemetry plug-in
+        handle = _kernel.OpenFileMappingW(read, False, f'Local\\TimoDeck.Lights.v1.{pid:08x}')
     if not handle:
         return 0
     try:
@@ -281,5 +283,6 @@ def gps(args):
             _worker=threading.Thread(target=_serve,name='GPS',daemon=True)
             _worker.start()
         future=Future()
-        _jobs.put_nowait((hwnd,region,future))
+        try:_jobs.put_nowait((hwnd,region,future))
+        except queue.Full:raise RuntimeError("Capture busy. Try again shortly.") from None
     return future.result(timeout=3)

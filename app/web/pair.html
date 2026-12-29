@@ -23,17 +23,18 @@
 <body>
 <form id="f">
   <h1>Pair with PawDeck</h1>
-  <p>Scan the QR code shown by Show-PIN.bat on your PC, or enter the PIN next to it.</p>
+  <p>Choose Pair a tablet from the PawDeck icon by the Windows clock. Enter the one-time PIN within two minutes.</p>
   <label for="pin">Six-digit PIN</label>
   <input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" autofocus>
   <button type="submit">Pair</button>
   <p id="msg" role="alert"></p>
 </form>
+<script src="/request.js"></script>
 <script>
 function pair() {
   var msg = document.getElementById('msg');
   msg.textContent = '';
-  fetch('/api/pair', {
+  deckRequest('/api/pair', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Deck': '1' },
     body: JSON.stringify({ pin: document.getElementById('pin').value.trim() })
@@ -43,13 +44,6 @@ function pair() {
   }).catch(function () { msg.textContent = 'The PC is not responding. Check your Wi-Fi connection.'; });
 }
 document.getElementById('f').addEventListener('submit', function (e) { e.preventDefault(); pair(); });
-// A link made by the PC can hold the PIN after the #, which a browser does not send when it loads the page.
-var linked = /^#pin=(\d{6})$/.exec(location.hash);
-if (linked) {
-  history.replaceState(null, '', location.pathname);
-  document.getElementById('pin').value = linked[1];
-  pair();
-}
 </script>
 </body>
 </html>

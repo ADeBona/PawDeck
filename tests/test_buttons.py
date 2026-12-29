@@ -64,14 +64,14 @@ class ButtonTests(unittest.TestCase):
         custom.save([LINK,{**LINK,'name':'Disk','steps':[{'open':str(folder)}]}])
         folder.rmdir()
         custom._stamp=None
-        self.assertEqual(len(custom.buttons()),2)
+        self.assertEqual(len(custom.buttons()),1)
         custom.save([{key:button[key] for key in LINK} for button in custom.buttons()])
         data=json.loads(custom.FILE.read_text('utf-8'))
         data.insert(0,{'name':'Broken','steps':[{'run':'cmd'}]})
         custom.FILE.write_text(json.dumps(data))
         custom._stamp=None
         with self.assertLogs('deck'):
-            self.assertEqual([button['name'] for button in custom.buttons()],['Site','Disk'])
+            self.assertEqual([button['name'] for button in custom.buttons()],['Site'])
         custom.FILE.write_text('{')
         custom._stamp=None
         with self.assertLogs('deck'):
@@ -81,7 +81,7 @@ class ButtonTests(unittest.TestCase):
         custom.save([{**LINK,'steps':[{'keys':['KeyA']},{'wait':.1},{'text':'hi'},{'open':'https://example.com/'}]}])
         key=custom.public()[0]['id']
         done=[]
-        with patch.object(custom,'press_keys',side_effect=done.append), patch.object(custom.time,'sleep',side_effect=done.append), \
+        with patch.object(custom,'press_keys',side_effect=done.append), patch.object(custom._cancel,'wait',side_effect=done.append), patch.object(custom,'foreground',return_value=42), \
                 patch.object(custom,'type_text',side_effect=done.append), patch.object(custom,'open_target',side_effect=done.append):
             custom.press(key)
             self.assertEqual(done,[['KeyA'],.1,'hi','https://example.com/'])
@@ -134,9 +134,9 @@ class ButtonTests(unittest.TestCase):
                     client.close()
                     httpd.shutdown()
                     thread.join()
-        cookie='deck='+server.secret['token']
+        cookie='paw_admin='+server.auth.redeem(server.auth.ticket('/devices').split('#')[1])[0]
         pc,tablet=server.Handler,FromTablet
-        self.assertIn('Pair with PawDeck',ask(pc,'GET','/buttons')[1])
+        self.assertEqual(ask(pc,'GET','/buttons')[0],403)
         self.assertIn('PawDeck buttons',ask(pc,'GET','/buttons',Cookie=cookie)[1])
         self.assertEqual(ask(tablet,'GET','/buttons',Cookie=cookie)[0],403)
         new={'buttons':[LINK]}
@@ -149,16 +149,15 @@ class ButtonTests(unittest.TestCase):
         status,text=ask(pc,'POST','/api/editor',{'buttons':[{**LINK,'name':''}]},Cookie=cookie,X_Deck='1')
         self.assertEqual((status,json.loads(text)['error']),(400,'Button 1: Give it a name of 1 to 24 characters.'))
         self.assertIn('example.com',ask(pc,'GET','/api/editor',Cookie=cookie)[1])
-        self.assertEqual(ask(tablet,'GET','/api/editor',Cookie=cookie)[0],404)
-        status,text=ask(tablet,'GET','/api/buttons',Cookie=cookie)
+        self.assertEqual(ask(tablet,'GET','/api/editor',Cookie=cookie)[0],403)
+        status,text=ask(pc,'GET','/api/buttons',Cookie=cookie)
         key=json.loads(text)['buttons'][0]['id']
         self.assertNotIn('example.com',text)
-        self.assertEqual(ask(tablet,'GET','/api/buttons')[0],401)
-        with patch.object(custom,'open_target') as opened, patch.object(server.webbrowser,'open') as browser:
-            self.assertEqual(ask(tablet,'POST','/api/action',{'id':'button','value':key},Cookie=cookie,X_Deck='1')[0],200)
+        self.assertEqual(ask(pc,'GET','/api/buttons')[0],401)
+        with patch.object(custom,'open_target') as opened:
+            self.assertEqual(ask(pc,'POST','/api/action',{'id':'button','value':key},Cookie=cookie,X_Deck='1')[0],200)
             opened.assert_called_once_with('https://example.com/')
-            self.assertEqual(ask(tablet,'POST','/api/action',{'id':'button_editor'},Cookie=cookie,X_Deck='1')[0],200)
-            self.assertTrue(browser.call_args.args[0].startswith('http://127.0.0.1:'))
+            self.assertEqual(ask(pc,'POST','/api/action',{'id':'button_editor'},Cookie=cookie,X_Deck='1')[0],404)
 
 
 if __name__=='__main__':unittest.main()

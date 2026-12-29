@@ -9,7 +9,7 @@ import winreg
 # A row chosen from the tablet replaces this one. It is saved in config.json.
 ROW_LIMIT = 8
 QUICK_LAUNCH = (
-    "Discord", "Spotify", "Telegram", "Brave", "Steam", "Epic Games", "Files", "Settings"
+    "Discord", "Spotify", "Telegram", "Browser", "Steam", "Epic Games", "Files", "Settings"
 )
 
 # Only the host can define launch targets. List the places where an app may be installed,
@@ -24,6 +24,7 @@ APPS = {
                 r'%APPDATA%\Spotify\Spotify.exe', 'spotify:'),
     'Telegram': (START+'TelegramMessengerLLP.TelegramDesktop_t4vj0pshhgkwm!Telegram.TelegramDesktop.Store',
                  r'%APPDATA%\Telegram Desktop\Telegram.exe', 'tg:'),
+    'Browser': (),
     'Brave': ('brave.exe',),
     'Steam': ('steam://open/main',),
     'Epic Games': (r'%APPDATA%\Microsoft\Windows\Start Menu\Programs\Epic Games Launcher.lnk',
@@ -34,6 +35,7 @@ APPS = {
 
 # Lowercase executable names without .exe for focus, minimize and close.
 APP_EXES = {
+    'Browser': (),
     'Brave': ('brave',), 'Telegram': ('telegram',),
     'Discord': ('discord','discordptb','discordcanary'), 'Spotify': ('spotify',),
     'Steam': ('steamwebhelper','steam'), 'Epic Games': ('epicgameslauncher','epicwebhelper'),
@@ -86,8 +88,27 @@ def registered_uri(scheme):
         return False
 
 
+def browser():
+    """Ask Windows which application handles web links for this user."""
+    query = ctypes.windll.shlwapi.AssocQueryStringW
+    choices = [(0x1000,"https"),(0,".html")]
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice") as key:
+            choices.insert(0,(0,winreg.QueryValueEx(key,"ProgId")[0]))
+    except OSError:
+        pass
+    for flags,kind in choices:
+        buf = ctypes.create_unicode_buffer(32768)
+        length = ctypes.c_uint(len(buf))
+        if query(flags, 2, kind, None, buf, ctypes.byref(length)) == 0:
+            if os.path.isfile(buf.value) and not buf.value.startswith(chr(92)):
+                return buf.value
+    return None
+
+
 def locate(name):
     """Return the first launch target of an app that exists on this PC."""
+    if name=="Browser":return browser()
     targets = APPS[name]
     for target in (targets,) if isinstance(targets, str) else targets:
         if target.startswith(START):
@@ -102,3 +123,10 @@ def locate(name):
             if path and os.path.exists(path):
                 return path
     return None
+
+
+def defaults():
+    path=browser()
+    if path:
+        APP_EXES["Browser"]=(os.path.splitext(os.path.basename(path))[0].lower(),)
+    return tuple(name for name in QUICK_LAUNCH if locate(name)) or ("Files",)

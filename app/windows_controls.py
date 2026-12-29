@@ -14,6 +14,9 @@ from datetime import datetime, timezone
 
 import psutil
 import start_menu
+from jobs import Worker
+from access import sensor_url
+from launchers import defaults
 import windows_icons
 from launchers import APPS, APP_EXES, QUICK_LAUNCH, ROW_LIMIT, START, locate, start_app
 import base64
@@ -105,29 +108,35 @@ class Nvidia:
         return float(rates[0]), float(temp.value)
 
 
+class LocalSensors(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
 class Backend:
     def __init__(self, config):
         self.config = config
         self.mixer_icons={}
 
-        self._com = ThreadPoolExecutor(max_workers=1, thread_name_prefix="com")
+        self._com = Worker("com")
         self._ready = False
         self._audio = self._media_api = self._streams = None
         self._manager = None
         self._speakers, self._speakers_at = None, 0.0
         self._net, self._gpu, self._gpu_retry, self._lhm_retry = None, None, 0.0, 0.0
-        self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}),LocalSensors())
         self._stats_lock = threading.Lock()
         psutil.cpu_percent(None)
+        self.default_row = defaults()
         self.show_row(config.get("apps"))
 
-    def _run(self, fn, *args):
+    def _run(self, fn, *args, key=None):
         def job():
             if not self._ready:
                 self._ready = True
                 self._load()
             return fn(*args)
-        return self._com.submit(job).result(timeout=8)
+        return self._com.call(job,key=key,timeout=2 if key else 8)
 
     def _load(self):
         errors = []
@@ -169,7 +178,7 @@ class Backend:
         return max(sessions, key=rank, default=None)
 
     def media(self, spotify=False):
-        return self._run(self._read_media, spotify)
+        return self._run(self._read_media, spotify,key=("media",spotify))
 
     def spotify(self):
         return self.media(True)
@@ -276,7 +285,7 @@ class Backend:
             v = self._output()
             return {"level": round(v.GetMasterVolumeLevelScalar() * 100), "muted": bool(v.GetMute()),
                     "output": self._speakers.FriendlyName or ""}
-        return self._run(read)
+        return self._run(read,key="volume")
 
     def outputs(self):
         """List the connected audio outputs and mark the one in use."""
@@ -284,7 +293,7 @@ class Backend:
             current = self._audio.GetSpeakers().id
             return [{"id": device.id, "name": device.FriendlyName or "Audio output", "on": device.id == current}
                     for device in self._audio.GetAllDevices(0, 1)]  # Playback devices that are ready to use
-        return self._run(read)
+        return self._run(read,key="outputs")
 
     def _set_output(self, device):
         """Change the default output. Keep a separate output for calls if Windows has one."""
@@ -322,7 +331,7 @@ class Backend:
             return [{"id": app, "name": pretty(app), "icon": self.mixer_icon(app,ss[0]), "level": round(ss[0].SimpleAudioVolume.GetMasterVolume() * 100),
                      "muted":all(s.SimpleAudioVolume.GetMute() for s in ss)}
                     for app, ss in sorted(self._sessions().items())]
-        return self._run(read)
+        return self._run(read,key="mixer")
 
 
     def _lhm(self):
@@ -330,8 +339,8 @@ class Backend:
         if time.time() < self._lhm_retry:
             return []
         try:
-            with self._opener.open(self.config["sensors_url"], timeout=1.5) as r:
-                root = json.load(r)
+            with self._opener.open(sensor_url(self.config["sensors_url"]), timeout=1.5) as r:
+                root = json.loads(r.read(2_000_000))
         except (OSError, ValueError):
             self._lhm_retry = time.time() + 15
             return []
@@ -419,7 +428,7 @@ class Backend:
                 found[key] = entry
                 row.append(tile(key, entry["name"]))
         chosen = found
-        self.row = row[:ROW_LIMIT] or [tile(name) for name in QUICK_LAUNCH]
+        self.row = row[:ROW_LIMIT] or [tile(name) for name in self.default_row]
 
     def app_choices(self):
         """List every app that the row can show, without the Start menu entries of the apps in launchers.py."""
@@ -711,9 +720,11 @@ def change_voice(control):
         h=app_window(APP_EXES['Discord'])
         if not h: raise RuntimeError('Discord is not running')
         try:
-            before=voice_pool.submit(probe,h).result(timeout=1)
+            before=voice_pool.submit(probe,h,key=h,timeout=1).result(timeout=1)
         except Exception:
             before={}
+        if not isinstance(before,dict) or any(type(before.get(k)) is not bool for k in ("mute","deaf")) or app_window(APP_EXES["Discord"])!=h:
+            raise RuntimeError("Discord voice controls unavailable. No keys sent.")
         if control=='mute' and before.get('deaf') and before.get('mute'):
             raise RuntimeError('Undeafen Discord first.')
         discord_hotkey(control)
@@ -721,7 +732,7 @@ def change_voice(control):
             time.sleep(wait)
             context.h=h
             context.at=time.monotonic()
-            sample=context.future=voice_pool.submit(probe,h)
+            sample=context.future=voice_pool.submit(probe,h,key=h,timeout=1)
             try:
                 value=sample.result(timeout=.8).get(control)
             except Exception:
@@ -822,7 +833,7 @@ def voice(h):
     return out
 
 
-voice_pool=ThreadPoolExecutor(1)
+voice_pool=Worker("voice")
 def probe(h):
     import comtypes
     comtypes.CoInitializeEx(0)
@@ -839,7 +850,7 @@ def context(row):
     if h and (not future or (future.done() and (now-context.at>.75 or context.h!=h))):
         context.at=now
         context.h=h
-        context.future=voice_pool.submit(probe,h)
+        context.future=voice_pool.submit(probe,h,key=h,timeout=1)
     if not h or getattr(context,'last_h',None)!=h:
         context.last_h=h
         context.last=None
@@ -851,7 +862,7 @@ def context(row):
     info=context.last if now-getattr(context,'last_at',0)<4 else None
     front = start_menu.owners(U.GetForegroundWindow()) if chosen and app!='desktop' else ()
     current = next((key for key in chosen if key in front), '') or next(
-        (name for name, executables in APP_EXES.items() if app in executables), '')
+        (tile["id"] for tile in row if app in APP_EXES.get(tile["id"], ())), '')
     return dict(truck=app=="eurotrucks2",app=current,apps=row,discord=bool(h),voice=info)
 
 

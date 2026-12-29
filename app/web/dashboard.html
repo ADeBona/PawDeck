@@ -5,15 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#101215">
-<title>PawDeck</title>
+<title>__DECK_NAME__</title>
 <link rel="icon" type="image/png" href="/icons/PawDeck.png?v=cat1">
 <meta name="revision" content="__VERSION__">
 <link rel="stylesheet" href="/dashboard.css?v=__VERSION__">
 </head>
 <body>
+<div id="offline" role="alert" hidden><div><h2>Connection lost</h2><p>Checking the PC automatically. Make sure Windows is unlocked and both devices are on the same network.</p><button id="retry" class="btn primary">Retry now</button></div></div>
 <main id="home">
 <header class="flex">
-<div id="brand" class="flex"><button id="logo" aria-label="Settings" aria-haspopup="dialog"><img alt="" src="/icons/PawDeck.png?v=cat1"></button><span class="cut" id="name">PawDeck</span></div>
+<div id="brand" class="flex"><button id="logo" aria-label="Settings" aria-haspopup="dialog"><img alt="" src="/icons/PawDeck.png?v=cat1"></button><span class="cut" id="name">__DECK_NAME__</span></div>
 <span id="status" role="status" aria-label="Connection"></span>
 <nav id="tabs" aria-label="Panels">
  <button id="goHome" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10H15v-7H9v7H3z"/></svg>Home</button>
@@ -104,11 +105,12 @@
  </div>
 </section>
 <section id="buttons">
+ <button class="btn" id="stopMacro" hidden>Stop macro</button>
  <div id="buttonGrid"></div>
  <div id="noButtons" class="card" hidden>
   <h2>Add your own buttons</h2>
   <p>Open links, folders and programs, press a shortcut, type a text or do several things in a row. You choose what each button does on the PC.</p>
-  <button class="btn primary" id="firstButton">Open the editor on the PC</button>
+  <p id="firstButton">On the PC, click the PawDeck tray icon and choose Edit your buttons.</p>
  </div>
 </section>
 
@@ -130,6 +132,7 @@
    <button type="button" data-choice="fixed"><svg viewBox="0 0 24 24"><path d="M12 2c-2 4-7 9-7 13a7 7 0 1 0 14 0c0-4-5-9-7-13Z"/></svg>Fixed color</button>
   </div>
   <div id="palette" aria-label="Available colors"></div>
+  <small id="accessInfo"></small>
   <div id="rowPref" class="flex spread"><h3>Quick launch</h3><button type="button" id="chooseApps" class="btn">Choose apps</button></div>
   <div id="saveRow" class="flex"><button id="cancelPref" type="button" class="btn">Cancel</button><button id="savePref" type="submit" class="btn primary">Save changes</button></div>
  </form>
@@ -173,6 +176,7 @@
  </div>
 </div>
 <div id="toast" role="status" hidden></div>
+<script src="/request.js?v=__VERSION__"></script>
 <script src="/symbols.js?v=__VERSION__"></script>
 <script src="/dashboard.js?v=__VERSION__"></script>
 </body>

@@ -18,7 +18,7 @@ input,select,textarea{height:42px;padding:0 12px;border:1px solid var(--line);mi
 textarea{height:auto;padding:9px 12px;resize:vertical}
 :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-header{display:flex;align-items:center;gap:16px;max-width:1240px;margin:auto;padding:26px 28px 20px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:16px;max-width:1240px;margin:auto;padding:26px 28px 20px}
 header img{width:52px;height:52px;padding:4px;border-radius:14px;background:var(--accent)}
 h1{font-size:26px;font-weight:600}
 h2{font-size:18px;font-weight:600}
@@ -60,7 +60,7 @@ form>*+label,form>*+h2{margin-top:22px}
 .keys select{flex:1 1 120px}
 .wait{display:flex;align-items:center;gap:10px}
 .wait input{width:90px!important}
-#tools{display:flex;gap:8px;margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
+#tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
 #tools button{display:flex;align-items:center;gap:8px}
 #remove{margin-left:auto;color:var(--red)}
 #empty{padding:46px 30px;border:1px dashed #434a55;border-radius:20px;text-align:center;color:var(--soft)}
@@ -72,6 +72,7 @@ form>*+label,form>*+h2{margin-top:22px}
  <img src="/icons/PawDeck.png" alt="">
  <div><h1>Buttons</h1><p>They appear on the Buttons page of every paired tablet.</p></div>
  <span id="state" role="status"></span>
+ <button id="undo" disabled>Undo</button>
  <button id="save" class="primary" disabled>Save</button>
 </header>
 <main>
@@ -91,11 +92,14 @@ form>*+label,form>*+h2{margin-top:22px}
   <div id="tools">
    <button type="button" id="left" aria-label="Move left"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
    <button type="button" id="right" aria-label="Move right"><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+   <button type="button" id="duplicate">Duplicate</button>
+   <button type="button" id="test">Test</button>
    <button type="button" id="remove">Delete button</button>
   </div>
  </form>
 </main>
 <script src="/symbols.js"></script>
+<script src="/request.js"></script>
 <script>
 (function(){
 'use strict';
@@ -113,13 +117,57 @@ const EXAMPLES=[
  {name:'Task Manager',symbol:'eye',color:'#ff968c',steps:[{keys:['ControlLeft','ShiftLeft','Escape'],label:'Esc'}]},
  {name:'Downloads',symbol:'folder',color:'#ffbf69',steps:[{open:'%USERPROFILE%\\Downloads'}]},
  {name:'YouTube',symbol:'play',color:'#ff968c',steps:[{open:'https://www.youtube.com/'}]},
- {name:'New note',symbol:'file',color:'#ffe589',steps:[{open:'%WINDIR%\\notepad.exe'},{wait:1.5},{text:'To do:\n- '}]}
+ {name:'Checklist',symbol:'file',color:'#ffe589',steps:[{text:'To do:\n- '}]}
 ];
 let list=[],current=-1,saved='[]',limits=[20,12],known=[];
 
+let changes=[],last=null;
+function problem(items){
+ for(let i=0;i<items.length;i++){
+  const item=items[i], prefix='Button '+(i+1)+' · ';
+  if(!item.name.trim())return prefix+'Enter a name.';
+  let duration=0;
+  for(const step of item.steps){
+   if('open' in step&&!/^(https?:\/\/\S+|steam:\/\/rungameid\/\d+|"?([a-z]:[\\/]|%[^%]+%[\\/]).*)$/i.test(step.open.trim()))return prefix+'Use a web link, a Steam game ID or a local path.';
+   if('keys' in step&&!step.keys.length)return prefix+'Press a key.';
+   if('text' in step&&!step.text)return prefix+'Type some text.';
+   if('wait' in step&&!(step.wait>=.1&&step.wait<=10))return prefix+'Wait between 0.1 and 10 seconds.';
+   duration+=(step.wait||0)+(step.text||'').length*.01;
+  }
+  if(duration>20)return prefix+'Use at most 20 seconds of waits and typing.';
+ }
+ return '';
+}
+$('undo').onclick=()=>{
+ if(!changes.length)return;
+ last=changes.pop();list=JSON.parse(last);
+ select(Math.min(Math.max(0,current),list.length-1));mark();
+};
+$('duplicate').onclick=()=>{
+ const item=list[current];
+ if(item)create({...item,name:item.name.slice(0,19)+' copy'});
+};
+$('test').onclick=async()=>{
+ if(!list[current]||!confirm('Run this button on the PC? You have three seconds to focus the target window. Use the tray to stop it.'))return;
+ $('test').disabled=true;
+ try{
+  const r=await deckRequest('/api/editor',{method:'POST',headers:{'X-Deck':'1','Content-Type':'application/json'},body:JSON.stringify({test:true,button:list[current]})});
+  const result=await r.json();
+  if(!r.ok)throw Error(result.error||'Open the editor from the tray.');
+  mark('Test finished.');
+ }catch(e){mark(e.message,true);}
+ finally{$('test').disabled=false;}
+};
 function mark(message,bad){
+ const currentState=JSON.stringify(list);
+ if(last!==null&&last!==currentState){changes.push(last);if(changes.length>60)changes.shift();}
+ last=currentState;$('undo').disabled=!changes.length;
+ const invalid=problem(list);
+ if(invalid&&!message){message=invalid;bad=true;}
+ $('test').disabled=!!invalid;
+ $('duplicate').disabled=list.length>=limits[0];
  const dirty=JSON.stringify(list)!==saved;
- $('save').disabled=!dirty;
+ $('save').disabled=!dirty||!!invalid;
  $('state').textContent=message||(dirty?'Not saved yet':list.length?'Saved':'');
  $('state').classList.toggle('bad',!!bad);
 }
@@ -190,9 +238,9 @@ function drawSteps(){
  $('addStep').disabled=steps.length>=limits[1];
 }
 const HINTS={
- open:'A link, or the path of a file, a folder or a program. In File Explorer, right-click it, choose Copy as path and paste it here.',
- keys:'Sent to the window in front of you. Turn on Ctrl, Shift, Alt or Win, click the field and press the last key.',
- text:'Typed in the window in front of you.'
+ open:'Use an HTTP(S) link, steam://rungameid/ followed by a game ID, or an existing local file or folder.',
+ keys:'Stay in the same window. Turn on Ctrl, Shift, Alt or Win, click the field and press the last key.',
+ text:'Sent only while the original window remains in focus. Changing windows stops the macro.'
 };
 const FIELDS={
  open(box,step){
@@ -259,13 +307,13 @@ $('right').onclick=()=>move(current,current+1);
 $('remove').onclick=()=>{list.splice(current,1);select(Math.min(current,list.length-1));mark();};
 $('save').onclick=()=>{
  $('save').disabled=true;
- fetch('/api/editor',{method:'POST',headers:{'Content-Type':'application/json','X-Deck':'1'},body:JSON.stringify({buttons:list})})
+ deckRequest('/api/editor',{method:'POST',headers:{'Content-Type':'application/json','X-Deck':'1'},body:JSON.stringify({buttons:list})})
  .then(r=>r.json().then(d=>{if(!r.ok)throw new Error(d.error);return d;}))
  .then(d=>{list=d.buttons;saved=JSON.stringify(list);select(Math.min(current,list.length-1));mark();})
  .catch(e=>mark(e instanceof TypeError?'PawDeck is not running.':e.message,true));
 };
 window.addEventListener('beforeunload',e=>{if(JSON.stringify(list)!==saved)e.preventDefault();});
-fetch('/api/editor').then(r=>{if(!r.ok)throw new Error();return r.json();}).then(d=>{
+deckRequest('/api/editor').then(r=>{if(!r.ok)throw new Error();return r.json();}).then(d=>{
  limits=d.limits;known=d.keys;
  list=d.buttons.map(({name,symbol,color,steps})=>({name,symbol,color,steps}));saved=JSON.stringify(list);
  d.colors.forEach((color,i)=>{

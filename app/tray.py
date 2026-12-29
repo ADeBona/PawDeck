@@ -5,6 +5,10 @@ import sys
 import threading
 import webbrowser
 import winreg
+from pathlib import Path
+
+if not getattr(sys,"frozen",False):
+    sys.path.append(str(Path(__file__).resolve().parents[1]/"tools"))
 from ctypes import wintypes as W
 
 NAME = "PawDeck"
@@ -55,7 +59,7 @@ def alert(text):
 
 def command():
     """Return what Windows has to run at sign-in."""
-    return f'"{sys.executable}"' if getattr(sys, "frozen", False) else f'"{sys.executable}" "{os.path.abspath(__file__)}"'
+    return f'"{sys.executable}"' if getattr(sys, "frozen", False) else f'"{Path(sys.executable).with_name("pythonw.exe")}" "{os.path.abspath(__file__)}"'
 
 
 def starts_at_sign_in():
@@ -89,13 +93,15 @@ class Tray:
         notify(0, ctypes.byref(self.icon))
 
     def open(self, page):
-        webbrowser.open(f"http://127.0.0.1:{self.server.PORT}{page}")
+        webbrowser.open(f"http://127.0.0.1:{self.server.PORT}{self.server.auth.ticket(page)}")
 
     def items(self):
         """List the menu. A line is a name, what it does and whether it has a check mark."""
         yield "Pair a tablet", lambda: self.open("/connect"), False
+        yield "Devices and permissions", lambda: self.open("/devices"), False
+        yield "Stop running macro", self.server.custom.cancel, False
         if (self.server.WEB / "buttons.html").is_file():
-            yield "Edit your buttons", lambda: self.open("/buttons#pin=" + self.server.secret["pin"]), False
+            yield "Edit your buttons", lambda: self.open("/buttons"), False
         yield "Open the settings folder", lambda: os.startfile(self.server.DATA), False
         yield "Start when I sign in", toggle_sign_in, starts_at_sign_in()
         yield "Quit PawDeck", lambda: post(self.window, CLOSE, 0, 0), False
@@ -142,7 +148,7 @@ def main():
         alert(r"Check config.json and secrets.json in %APPDATA%\PawDeck. One of them is not valid JSON.")
         return 1
     if already:
-        webbrowser.open(f"http://127.0.0.1:{server.PORT}/connect")
+        alert("PawDeck is already running. Use the icon next to the clock.")
         return 0
     tray = Tray(server)
 
@@ -157,6 +163,15 @@ def main():
             post(tray.window, CLOSE, 0, 0)
 
     threading.Thread(target=serve, daemon=True).start()
+    if server.first_start:
+        def welcome():
+            import time
+            for _ in range(30):
+                time.sleep(.25)
+                if server.lan_servers:
+                    break
+            alert("PawDeck is running. Click the icon next to the Windows clock and choose Pair a tablet.")
+        threading.Thread(target=welcome,daemon=True).start()
     tray.run()
     return 0
 

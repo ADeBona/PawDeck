@@ -144,7 +144,7 @@ def _mods(folder):
     found=set()
     if not mods.is_dir():return found
     for p in mods.glob('*.jar'):
-        if not any(x in p.name.lower() for x in ('litematica','malilib','pawdeck')): continue
+        if not any(x in p.name.lower() for x in ('litematica','malilib','pawdeck','timodeck')): continue
         try:
             with zipfile.ZipFile(p) as z:
                 if z.getinfo('fabric.mod.json').file_size<262144:
@@ -217,7 +217,14 @@ def _busy(folder):
                 if Path(proc.cwd()).resolve()==folder:return True
             except psutil.NoSuchProcess:continue
             except (OSError,psutil.AccessDenied):
-                raise RuntimeError('Could not confirm Minecraft has closed.')
+                # An unrelated Java service may belong to a different Windows account.
+                # A known process in the requested instance is still checked below.
+                try:
+                    args=proc.cmdline()
+                    if '--gameDir' in args and Path(args[args.index('--gameDir')+1]).resolve()==folder:
+                        return True
+                except (psutil.Error,OSError,IndexError,ValueError):
+                    continue
     return False
 
 def _save(cfg,original,obj):
@@ -251,8 +258,8 @@ def setup(body):
             except (ValueError,RuntimeError,OSError):
                 row['error']='Check litematica.json'
                 continue
-            row.update(changes=changes,busy=_busy(folder),bridge='pawdeck' in mods,
-                       canBridge=BRIDGE.is_file() and 'pawdeck' not in mods)
+            row.update(changes=changes,busy=_busy(folder),bridge=bool({'pawdeck','timodeck'} & mods),
+                       canBridge=BRIDGE.is_file() and not {'pawdeck','timodeck'} & mods)
             if body.get('apply')!=row['id']:continue
             if row['busy']:raise RuntimeError('Close this Minecraft instance before configuring controls.')
             if body.get('installBridge') is True:
@@ -298,6 +305,7 @@ def games():
 
 def _indicators(proc,folder):
     state=folder/'config'/('pawdeck-'+str(proc.pid)+'.json')
+    if not state.is_file():state=folder/'config'/('timodeck-'+str(proc.pid)+'.json')
     try:
         info=state.stat()
         if info.st_size>128 or info.st_mtime+1<proc.create_time():return None
@@ -335,7 +343,7 @@ def status():
     try:
         _,_,obj=_config(folder)
         binds=_bindings(obj)
-        result.update(ready=True,bridge='pawdeck' in mods,keys={n:k for n,k in binds.items() if _combo(k)},
+        result.update(ready=True,bridge=bool({'pawdeck','timodeck'} & mods),keys={n:k for n,k in binds.items() if _combo(k)},
                       auto=bool(_keys(obj.get('Hotkeys',{}).get('pickBlockLast'))=='MOUSE_RIGHT' and _use(folder)))
     except (ValueError,OSError,RuntimeError):result['error']='Check the Litematica settings'
     return result

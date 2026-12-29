@@ -522,3 +522,13 @@ dialog,.overlay{position:fixed;inset:0;top:0;left:0;bottom:0;right:0;background:
 [data-theme=light] #mcDirect .mcKey.enabled:first-child svg{color:#86fac5}
 [data-theme=light] #mcLeft .mcKey.hit,[data-theme=light] #mcGrid .mcKey.hit{background:#ccf6e5;color:#182439}
 @media (orientation:portrait){#brand{max-width:27%}}
+
+#offline{position:fixed;inset:0;display:grid;place-items:center;z-index:100;background:#0a1018ec;color:#eef6fa;text-align:center;padding:30px}
+#offline>div{max-width:440px;font:18px/1.5 system-ui}
+#offline p{margin:12px auto 24px;color:#bdc8d6}
+#offline button{font-size:17px;min-height:48px}
+#accessInfo{display:block;color:var(--soft);font-size:1.04rem;margin:.5rem 0}
+#stopMacro{align-self:flex-end;margin-right:1rem}
+.viewOnly :is(#apps,#mixer,#discord,#buttonGrid,.truckKey,[data-act],#savePref,#chooseApps){pointer-events:none;opacity:.62}
+@media (orientation:landscape) and (max-width:799px){body{min-width:800px;overflow:auto}}
+@media (orientation:landscape) and (max-height:479px){body{min-height:480px;overflow:auto}}

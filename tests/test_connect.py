@@ -41,13 +41,14 @@ class ConnectTests(unittest.TestCase):
                 thread.join()
 
     def test_page_shows_every_address_with_the_pin(self):
-        pin=self.server.secret['pin']
+        self.server.auth.redeem(self.server.auth.ticket('/connect').split('#')[1])
+        pin=self.server.auth.current_pin()
         page=self.server.connect_page()
         self.assertIn('Connect this PC to your network',page)
         self.assertIn(pin,page)
         self.server.lan_servers.update({'192.168.1.20':None})
         page=self.server.connect_page()
-        self.assertIn(f'http://192.168.1.20:{self.server.PORT}/',page)
+        self.assertIn(f'https://192.168.1.20:{self.server.PORT}/',page)
         self.assertNotIn('more than one network',page)
         self.assertEqual(page.count('<svg'),1)
         self.server.lan_servers.update({'10.0.0.14':None})
@@ -58,23 +59,24 @@ class ConnectTests(unittest.TestCase):
         self.server.segno=None
         page=self.server.connect_page()
         self.assertNotIn('<svg',page)
-        self.assertIn('http://10.0.0.14:',page)
+        self.assertIn('https://10.0.0.14:',page)
 
     def test_only_the_pc_sees_the_page(self):
         class FromTablet(self.server.Handler):
             def setup(self):
                 super().setup()
                 self.client_address=('192.168.1.50',5000)
-        pin=self.server.secret['pin']
+        self.server.auth.redeem(self.server.auth.ticket('/connect').split('#')[1])
+        pin=self.server.auth.current_pin()
         self.assertTrue(self.server.first_start)
         status,page=self.get('/connect')
-        self.assertEqual((status,pin in page),(200,True))
+        self.assertEqual((status,pin in page),(403,False))
         status,page=self.get('/connect',FromTablet)
         self.assertEqual((status,pin in page),(403,False))
         status,page=self.get('/connect',host='example.com')
         self.assertEqual((status,pin in page),(403,False))
         status,page=self.get('/',FromTablet)
-        self.assertEqual((status,pin in page),(200,False))
+        self.assertEqual((status,pin in page),(403,False))
 
 
 if __name__=='__main__':unittest.main()

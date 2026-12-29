@@ -26,7 +26,7 @@ A row [chosen from the tablet](controls.md#choose-apps) is saved in `app/config.
 Choose one to eight distinct entries from `APPS`. Their order is the order on the tablet. For a smaller row, replace `QUICK_LAUNCH` with this tuple in `app/launchers.py`.
 
 ```python
-QUICK_LAUNCH = ("Steam", "Discord", "Spotify", "Brave")
+QUICK_LAUNCH = ("Steam", "Discord", "Spotify", "Browser")
 ```
 
 Restart PawDeck. Hiding a tile changes the layout only. The underlying action remains registered until you remove it from the host definitions. Keep shared integrations such as Spotify and Discord in mind when removing targets.
@@ -129,9 +129,9 @@ The outputs are `integrations/ets2/PawDeckTelemetry.dll` and `integrations/minec
 
 From a clean source tree, build the two integrations and run `.venv\Scripts\python.exe tools\package.py`. The tool checks an explicit file list and prints the SHA-256 hash of `outputs/PawDeck-Windows.zip`. Add new distribution files to that list deliberately. Review public source files and images for personal paths and identifiers before sharing. Extract the archive in a separate directory and repeat the tests.
 
-Attach `PawDeck-Windows.zip` when you publish a release on GitHub. The [Windows app workflow](../.github/workflows/app.yml) then takes the two integrations from it, builds `PawDeck-Setup.exe` and adds it to the same release after a few minutes. The setup file installs PawDeck [without Python](setup.md#install-without-python). To build it on your PC, install [Inno Setup 6](https://jrsoftware.org/isdl.php) and run these commands with the two integrations in place.
+The [Windows workflow](../.github/workflows/app.yml) runs `tools/build_integrations.ps1` on a clean Windows checkout. It verifies pinned SDK hashes and builds both plugins with MSVC and a JDK. It then builds the ZIP and installer and records their SHA-256 digests. Publish only the three files from a successful run at the release commit after the tests pass. For a local installer, use Inno Setup 6 and these commands.
 
 ```powershell
 .venv\Scripts\python.exe -m pip install pyinstaller pillow
-.venv\Scripts\python.exe tools\build_app.py 1.2.0
+.venv\Scripts\python.exe tools\build_app.py 2.0.0
 ```

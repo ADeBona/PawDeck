@@ -56,7 +56,8 @@ class AppTests(unittest.TestCase):
                  ('Control Panel','Microsoft.Windows.ControlPanel','::{26EE0668-A00A-44D7-9371-BEB064C98683}'),
                  ('Remove App','x',FILES+r'\App\unins000.exe'),('Uninstall App','x',FILES+r'\App\setup.exe'),('','x',FILES+r'\App\app.exe')]
         self.assertEqual(listed(*dropped),[])
-        apps={app['name']:app for app in listed(*kept)}
+        with patch.object(start_menu, 'steam_folder', return_value=''):
+            apps={app['name']:app for app in listed(*kept)}
         self.assertEqual(len(apps),len(kept))
         self.assertEqual((apps['OBS Studio']['exe'],apps['OBS Studio']['folder']),('obs64',r'c:\program files\obs-studio\bin\64bit'))
         self.assertEqual(apps['Discord']['exe'],'discord')
@@ -101,7 +102,7 @@ class AppTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(start_menu,'apps',return_value=apps), \
                 patch.object(wc,'locate',side_effect=lambda name:name if name=='Brave' else None):
             with running(tmp) as server:
-                self.assertEqual([app['id'] for app in server.backend.row],list(launchers.QUICK_LAUNCH))
+                self.assertEqual([app['id'] for app in server.backend.row],list(server.backend.default_row))
                 self.assertEqual([app['name'] for app in server.backend.app_choices()],['Brave','OBS Studio'])
                 self.assertEqual(server.choose_apps([obs,'Steam']),{'row':[obs,'Steam']})
                 for ids in ([],['Steam','Steam'],['C:\\Windows\\notepad.exe'],[obs]*9,'Steam',[['Steam']],[{'app':'cmd.exe'}]):
@@ -111,9 +112,9 @@ class AppTests(unittest.TestCase):
                 self.assertEqual(saved,[{'name':'OBS Studio','app':'obs'},'Steam'])
             with running(tmp) as server:
                 self.assertEqual(server.backend.row[0],{'id':obs,'name':'OBS Studio','icon':f'/appicon/{obs}.png'})
-                self.assertEqual(server.choose_apps(None),{'row':list(launchers.QUICK_LAUNCH)})
+                self.assertEqual(server.choose_apps(None),{'row':list(server.backend.default_row)})
                 server.backend.show_row(['Unknown',{'name':'x'},7])
-                self.assertEqual(len(server.backend.row),len(launchers.QUICK_LAUNCH))
+                self.assertEqual(len(server.backend.row),len(server.backend.default_row))
 
     def test_only_paired_browsers_see_and_change_the_row(self):
         apps=listed(('OBS Studio','obs',FILES+r'\obs\obs64.exe'))
@@ -132,7 +133,7 @@ class AppTests(unittest.TestCase):
                 icon=f'/appicon/{apps[0]["id"]}.png'
                 post={'X-Deck':'1'}
                 self.assertEqual([ask('GET','/api/apps')[0],ask('GET',icon)[0],ask('POST','/api/apps',{'apps':None},**post)[0]],[401]*3)
-                paired={'Cookie':'deck='+server.secret['token']}
+                paired={'Cookie':'paw_admin='+server.auth.redeem(server.auth.ticket('/devices').split('#')[1])[0]}
                 status,data=ask('GET','/api/apps',**paired)
                 self.assertEqual((status,[app['name'] for app in json.loads(data)['apps']]),(200,['OBS Studio']))
                 self.assertNotIn(b'obs64',data)

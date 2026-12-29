@@ -4,7 +4,7 @@
 
 ## Home
 
-- **Quick launch** starts an app or asks Windows to bring its existing window forward. The supplied row contains Discord, Spotify, Telegram, Brave, Steam, Epic Games, Files and Settings. To change it, tap the cat and then **Choose apps**. Microsoft Store and desktop versions both work. A tile tells you if its app is not installed. Hold an icon to minimize or request a normal window close. Save work when prompted on the PC. Some apps stay in the tray.
+- **Quick launch** detects installed apps and the default Windows browser. Tap to open or focus, or hold to minimize or request a normal close. Choose a different browser from the Start menu if needed.
 - **Mixer** controls master volume and active Windows audio sessions. Tap the speaker or an app icon to mute or unmute. Apps with multiple sessions under the same executable share a row. Play audio first if a row is missing.
 - **Audio output** is the button at the top right of the mixer. Tap it to choose between the connected speakers, headphones and screens. If Windows uses a separate device for calls, that one does not change.
 - **Now playing** follows Windows media sessions, favoring a playing session and the preferred player. Use the Spotify panel to target Spotify specifically.
@@ -30,7 +30,7 @@ In the Windows Discord desktop client, open **User Settings → Keybinds** and a
 | Toggle Mute | Left Ctrl + Right Shift + F11 |
 | Toggle Deafen | Left Ctrl + Right Shift + F10 |
 
-Leave the keybind editor and test the shortcuts on the keyboard. In a voice call, tap the microphone or headphones on Home. PawDeck sends the global shortcut while your current app stays in front. Deafen also affects the mic, so undeafen first if needed. These controls affect Discord. The mixer’s Discord slider controls local playback volume separately.
+If the voice state is unknown, no hotkey is sent. Leave the keybind editor and test the shortcuts on the keyboard. In a voice call, tap the microphone or headphones on Home. PawDeck sends the global shortcut while your current app stays in front. Deafen also affects the mic, so undeafen first if needed. These controls affect Discord. The mixer’s Discord slider controls local playback volume separately.
 
 Status depends on what the desktop client exposes through Windows accessibility. Client updates, language and minimized windows can limit detection. Verify the buttons in Discord if a change is unconfirmed.
 
@@ -43,7 +43,7 @@ Status depends on what the desktop client exposes through Windows accessibility.
 
 ## Buttons
 
-Add up to 20 buttons of your own. Open the **Buttons** page on the tablet and tap **Open the editor on the PC**, choose **Edit your buttons** in the installed app’s tray menu, or run `Edit-Buttons.bat` from the ZIP on the PC. The editor opens in the PC’s browser.
+Choose **Edit your buttons** in the Windows tray. Only the PC can open the editor. Create up to 20 buttons. Use **Undo** to reverse an edit, **Duplicate** to copy a button, or **Test** to run it after a three-second delay. A test performs real actions. Switch to the target window during the countdown.
 
 Give each button a name, a symbol and a color, then choose what it does. A button can have up to 12 steps, which run in order.
 
@@ -54,7 +54,7 @@ Give each button a name, a symbol and a color, then choose what it does. A butto
 | Type text | Types up to 500 characters in the window in front of you. |
 | Wait | Pauses for 0.1 to 10 seconds, for example while a program opens. |
 
-**Save** updates every paired tablet. Buttons can only be edited on the PC. A tablet sees their names and can tap them, but not read or change what they do. Do not store a password in a button, because the file is not encrypted.
+**Save** syncs button labels and opaque IDs to paired devices. Enable macros separately in **Devices and permissions**. Only HTTP(S), numeric Steam game IDs and existing local paths are accepted. Review missing targets before saving. Keep waits and typing within 20 seconds. A change of foreground window stops subsequent keyboard input. Stop a running macro from the tray or the tablet. Never save passwords.
 
 Windows does not accept Win + L or Ctrl + Alt + Delete from a program. Keys do not reach a window that runs as administrator unless PawDeck does too.
 
@@ -70,7 +70,7 @@ The same panel works with **American Truck Simulator**, in `American Truck Simul
 
 ### Navigator
 
-Leave the in-game GPS visible in the driving view. Choose **Set crop** and tap the upper-left and lower-right corners of the GPS in the captured game window. The browser remembers its own crop. Use the expand button for a larger view. Recalibrate after changes to resolution or HUD scale. For a black image, try borderless windowed mode. Windows may outline the captured window. The tablet mirrors the visible map, so hiding the in-game map hides the source too.
+In **Devices and permissions**, allow one GPS preview before setting a crop. This grant expires in 60 seconds. Leave the in-game GPS visible in the driving view. Choose **Set crop** and tap the upper-left and lower-right corners of the GPS in the captured game window. The browser remembers its own crop. Use the expand button for a larger view. Recalibrate after changes to resolution or HUD scale. For a black image, try borderless windowed mode. Windows may outline the captured window. The tablet mirrors the visible map, so hiding the in-game map hides the source too.
 
 ### Controls
 
@@ -121,7 +121,7 @@ The telemetry plugin reports parking lights, low beams, high beams, engine, wipe
 ### Configure Litematica
 
 1. Prepare the profile with compatible mods. Launch it once, close the game and back up your profile before editing keybindings.
-2. In **Set up keys**, locate the profile. Expand the proposed changes, then use **Add shortcuts** if needed. PawDeck keeps existing bindings and backs up an existing `config/litematica.json` before writing. Review conflicts with other mods yourself.
+2. Grant one Minecraft change in the PC tray under **Devices and permissions** for each write or mod install. Use the grant within 60 seconds. In **Set up keys**, locate the profile. Expand the proposed changes, then use **Add shortcuts** if needed. PawDeck keeps existing bindings and backs up an existing `config/litematica.json` before writing. Review conflicts with other mods yourself.
 3. For live status on Fabric, select **Install Easy Place and Auto Pick indicators**. Alternatively copy `integrations/minecraft/pawdeck.jar` from the Windows ZIP or installed PawDeck integrations folder into that profile’s `mods` folder once. Restart Minecraft. The mod needs Java 17 or newer and a compatible Fabric Loader, Litematica and MaLiLib combination.
 4. Focus the game on the PC. Try a layer control with a schematic loaded. Avoid pressing shortcuts while using chat or other in-game text fields. Check your server’s mod rules before using placement aids.
 

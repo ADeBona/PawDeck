@@ -12,22 +12,28 @@
 
 Leave your game on the main screen. Reach over to your tablet to turn down a browser, mute your Discord mic or change the music. PawDeck runs on your PC and serves a touch interface to paired browsers over your local network. You can use an older Android tablet in landscape with no companion app or PawDeck account.
 
+## New in 2.0
+
+**Upgrading from 1.x? Pair each tablet again.** The new address uses HTTPS. Browser sessions expire after seven days. The PC tray lets you revoke a device, choose view or control access and enable macros separately. The button editor now includes validation, undo, duplicate and a test countdown. The dashboard can recover from a stalled connection without losing a settings draft.
+
+[Release notes](CHANGELOG.md) · [Upgrade guide](guides/setup.md#maintenance) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+
 ## Get started in three steps
 
 1. **Install on your Windows PC.** Download [PawDeck-Setup.exe](https://github.com/milktimo6/PawDeck/releases/latest/download/PawDeck-Setup.exe) from [Releases](https://github.com/milktimo6/PawDeck/releases/latest). It contains its own runtime; Python and administrator rights are not required. Use the Start menu or the PawDeck icon near the clock.
-2. **Connect on the same private network.** Open **Pair a tablet** in the tray menu, scan the QR code with the tablet camera, or type the displayed local address and six-digit PIN. Allow access only on your trusted private network. Never share the QR code or PIN.
-3. **Make it yours.** Tap the cat → **Choose apps**; choose your theme and accent. Add custom buttons through the PC editor. Optional game integrations can be enabled whenever you need them.
+2. **Connect on the same private network.** Choose **Pair a tablet** in the Windows tray. Scan the address QR or type the displayed HTTPS address, match the certificate fingerprint on both screens and enter the one-time PIN within two minutes.
+3. **Make it yours.** PawDeck detects available apps and your Windows browser. Tap the cat to change the launcher and appearance. Use **Edit your buttons** on the PC and enable macros only for devices you trust.
 
-**Prefer the ZIP?** Download [PawDeck-Windows.zip](https://github.com/milktimo6/PawDeck/releases/latest/download/PawDeck-Windows.zip), install [64-bit Python 3.13 or 3.14](https://www.python.org/downloads/windows/), extract the archive to a writable folder and run `Start-PawDeck.bat`. The first run downloads dependencies. `Show-PIN.bat`, `Enable-Startup.bat` and `Edit-Buttons.bat` open the matching tools. [Both installation methods and troubleshooting](guides/setup.md).
+**Prefer the ZIP?** Download [PawDeck-Windows.zip](https://github.com/milktimo6/PawDeck/releases/latest/download/PawDeck-Windows.zip), install [64-bit Python 3.13 or 3.14](https://www.python.org/downloads/windows/), extract the archive to a writable folder and run `Start-PawDeck.bat`. The first run downloads dependencies. Pair, edit and manage startup from the tray. [Both installation methods and troubleshooting](guides/setup.md).
 
-The installer is unsigned; verify the source before deciding whether to run it. If the installer is still being built for a new release, the ZIP is available independently.
+The installer is unsigned. Compare the download with `SHA256SUMS.txt` on the same release. The Windows build compiles both integrations from the tagged source.
 
 ## Requirements and optional extras
 
 | Needed for normal use | Not required for normal use |
 | --- | --- |
 | Windows 10 or 11, x64-compatible PC with the user signed in; PawDeck running during use | No Python with the installer, no administrator privileges for installation, no dedicated server or extra control hardware |
-| Tablet, phone or another computer with a modern browser (JavaScript, cookies, Fetch, CSS Grid); landscape recommended | No Android/iOS companion app, camera (manual PIN works), PawDeck account, subscription or cloud relay |
+| Landscape tablet or second screen, at least 800 × 480 CSS pixels, with a modern HTTPS browser | No companion app, camera, account or cloud relay required |
 | PC and controller on the same trusted LAN; local TCP port 8787 by default | No internet for the local dashboard after setup; individual apps may need internet and their own accounts |
 | Windows apps installed for the functions that use them | No Spotify, Discord, Steam, ETS2, ATS, Minecraft, Prism Launcher, sensor service or game mod required for Home |
 
@@ -36,7 +42,7 @@ The installer is unsigned; verify the source before deciding whether to run it. 
 The Windows release includes both optional game integrations. GitHub’s source archives require [building them separately](guides/customize.md#build-the-optional-integrations). Home works without either game.
 
 > [!IMPORTANT]
-> Use PawDeck only on a trusted LAN. Traffic uses unencrypted HTTP. Keep the PIN and local files private. Never forward the port to the internet. The [public website](https://milktimo6.github.io/PawDeck/) shows sample data. Your controls are served by your own PC.
+> Use PawDeck on a trusted private network with Windows unlocked. Never forward the port. [Verify the local certificate](guides/setup.md#install-from-the-zip-and-pair) before entering your PIN. Keep your profile and private keys local.
 
 ## What you can control
 
@@ -48,7 +54,7 @@ The Windows release includes both optional game integrations. GitHub’s source 
 | [ETS2 and ATS](guides/controls.md#euro-truck-simulator-2) | Display your GPS crop and use 47 driving, cabin and camera controls. Read eight indicators, including switches operated with the wheel. | An installed, focused ETS2 or ATS game. Steam for the start buttons. Optional SCS plugin supplies live indicators; GPS capture is independent. |
 | [Minecraft Java](guides/controls.md#minecraft-java) | Use 25 Litematica actions, including Easy Place, Auto Pick, layers, schematics and rendering. | Minecraft Java (not Bedrock), compatible Litematica and MaLiLib. Optional Fabric mod supplies live indicators. |
 | [Appearance](guides/controls.md#appearance) | Tap the cat to rename your deck, switch themes or choose album colors or one of eight fixed accents. | Settings sync across paired browsers. |
-| [Buttons](guides/controls.md#buttons) | Add your own buttons to open links, folders and programs, press shortcuts, type text or run several steps with one tap. | PC-only editor; up to 20 buttons with 12 steps each. No coding required. |
+| [Buttons](guides/controls.md#buttons) | Add your own buttons to open links, folders and programs, press shortcuts, type text or run several steps with one tap. | PC-only editor and a per-device macro grant. Up to 20 buttons with 12 steps each. No coding required. |
 
 **Prism Launcher is optional.** PawDeck looks for the standard Minecraft Java directory and supported Prism instances. You can [register game folders from other launchers](guides/controls.md#minecraft-java) on the PC. Automatic switching depends on Java running from a recognized directory. When the game closes, PawDeck returns to Home or the other running game.
 
@@ -60,13 +66,13 @@ The Windows release includes both optional game integrations. GitHub’s source 
 <tr><td><img alt="PawDeck theme and name settings" src="docs/assets/settings.png"><br><b>Appearance</b></td><td><img alt="PawDeck in light mode" src="docs/assets/light.png"><br><b>Light mode</b></td></tr>
 </table>
 
-Screenshots and demo videos use the current dashboard with simulated data (sample music artwork, apps, readings and GPS route). They demonstrate the interface, not live Windows/game telemetry. [View the full gallery and watch the demos](https://milktimo6.github.io/PawDeck/#demos).
+Gallery screenshots and videos illustrate the 1.2 dashboard with simulated data (sample music artwork, apps, readings and GPS route). They demonstrate the interface, not live Windows/game telemetry. [View the full gallery and watch the demos](https://milktimo6.github.io/PawDeck/#demos).
 
 - [Desktop controls demo](https://milktimo6.github.io/PawDeck/assets/demo-home.mp4) · [Game panels demo](https://milktimo6.github.io/PawDeck/assets/demo-games.mp4)
 
 ## Make it yours
 
-Tap the cat, then **Choose apps**, to fill the launcher row with up to eight apps, games and web apps from the PC’s Start menu (including supported Microsoft Store apps). Use **Buttons → Open the editor on the PC** (or **Edit your buttons** from the tray) to create shortcuts and multi-step macros without editing code. The [customization guide](guides/customize.md) shows how to change the default row, edit the layout, extend a game panel and test your work. You can also give a coding assistant a prompt like this in your local copy.
+Tap the cat, then **Choose apps**, to select up to eight Windows apps. Use **Devices and permissions** in the PC tray for access control, one-time GPS previews and Minecraft changes. No personal paths belong in the repository.
 
 > Remove the performance graphs from Home and give the extra space to the mixer. Stop polling unused sensors. Keep both game panels and Discord working. Check the layout at 800 × 480 and 1024 × 600 in both themes.
 
@@ -86,3 +92,5 @@ Tap the cat, then **Choose apps**, to fill the launcher row with up to eight app
 For help, start with [troubleshooting](guides/setup.md#troubleshooting). When [reporting an issue](https://github.com/milktimo6/PawDeck/issues), include your Windows version, browser, release and steps to reproduce it. Remove personal information from screenshots and logs.
 
 PawDeck is an independent project by [milktimo6](https://github.com/milktimo6), with contributions from [ADeBona](https://github.com/ADeBona) and the [project contributors](https://github.com/milktimo6/PawDeck/graphs/contributors). Third-party apps and games belong to their respective owners. The SCS integration includes its [SDK license notice](integrations/ets2/SCS-license.txt).
+
+Reuse and modification are welcome under the [MIT license](LICENSE). Keep the copyright and license notice. If you republish PawDeck, please also credit [milktimo6](https://github.com/milktimo6) and link to this project.
