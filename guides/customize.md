@@ -128,3 +128,10 @@ The outputs are `integrations/ets2/PawDeckTelemetry.dll` and `integrations/minec
 ## Package a release
 
 From a clean source tree, build the two integrations and run `.venv\Scripts\python.exe tools\package.py`. The tool checks an explicit file list and prints the SHA-256 hash of `outputs/PawDeck-Windows.zip`. Add new distribution files to that list deliberately. Review public source files and images for personal paths and identifiers before sharing. Extract the archive in a separate directory and repeat the tests.
+
+Attach `PawDeck-Windows.zip` when you publish a release on GitHub. The [Windows app workflow](../.github/workflows/app.yml) then takes the two integrations from it, builds `PawDeck-Setup.exe` and adds it to the same release after a few minutes. The setup file installs PawDeck [without Python](setup.md#install-without-python). To build it on your PC, install [Inno Setup 6](https://jrsoftware.org/isdl.php) and run these commands with the two integrations in place.
+
+```powershell
+.venv\Scripts\python.exe -m pip install pyinstaller pillow
+.venv\Scripts\python.exe tools\build_app.py 1.2.0
+```

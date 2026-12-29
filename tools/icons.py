@@ -38,7 +38,8 @@ def extract(path):
     finally:
         ni.destroy_icon(handle)
 
-def main():
+def main(folder=app/'icons'):
+    folder.mkdir(exist_ok=True)
     local=Path(os.environ['LOCALAPPDATA'])
     roaming=Path(os.environ['APPDATA'])
     program=Path(os.environ['ProgramFiles'])
@@ -55,7 +56,7 @@ def main():
         'Files':[windows/'explorer.exe']
     }
     for name,paths in apps.items():
-        dest=app/'icons'/(name+'.png')
+        dest=folder/(name+'.png')
         for path in paths:
             try:icon=extract(path)
             except OSError:continue
@@ -64,6 +65,5 @@ def main():
                 break
         else:
             print('App icon unavailable:',name)
-            if not dest.exists():dest.write_bytes((app/'icons/PawDeck.png').read_bytes())
 
 if __name__=='__main__':main()
