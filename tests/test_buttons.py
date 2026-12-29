@@ -64,18 +64,35 @@ class ButtonTests(unittest.TestCase):
         custom.save([LINK,{**LINK,'name':'Disk','steps':[{'open':str(folder)}]}])
         folder.rmdir()
         custom._stamp=None
-        self.assertEqual(len(custom.buttons()),1)
+        self.assertEqual(len(custom.buttons()),2)
+        self.assertEqual(custom.missing(custom.drafts()),[str(folder)])
+        with self.assertRaisesRegex(RuntimeError,'Review'):
+            custom.press(custom.public()[1]['id'])
+        with self.assertRaisesRegex(ValueError,'unavailable'):
+            custom.save([{**LINK,'steps':[{'open':str(self.work/'New')}]}])
         custom.save([{key:button[key] for key in LINK} for button in custom.buttons()])
         data=json.loads(custom.FILE.read_text('utf-8'))
         data.insert(0,{'name':'Broken','steps':[{'run':'cmd'}]})
         custom.FILE.write_text(json.dumps(data))
         custom._stamp=None
         with self.assertLogs('deck'):
-            self.assertEqual([button['name'] for button in custom.buttons()],['Site'])
+            self.assertEqual([button['name'] for button in custom.buttons()],['Site','Disk'])
         custom.FILE.write_text('{')
         custom._stamp=None
         with self.assertLogs('deck'):
             self.assertEqual(custom.buttons(),[])
+
+    def test_buttons_of_old_versions_reach_the_editor(self):
+        old=[LINK,{'name':'Old','symbol':'folder','color':'','steps':[{'open':'shell:Downloads'},{'run':'cmd'},{'keys':['KeyA','Nope']}]},{'name':'x'},7]
+        custom.FILE.write_text(json.dumps(old))
+        with self.assertLogs('deck'):
+            self.assertEqual([button['name'] for button in custom.public()],['Site'])
+        drafts=custom.drafts()
+        self.assertEqual([button['name'] for button in drafts],['Site','Old'])
+        self.assertEqual(drafts[1]['steps'],[{'open':'shell:Downloads'}])
+        with self.assertRaisesRegex(ValueError,'^Old: Use'):
+            custom.save(drafts)
+        self.assertEqual(json.loads(custom.FILE.read_text('utf-8')),old)
 
     def test_steps_run_in_order_and_one_button_at_a_time(self):
         custom.save([{**LINK,'steps':[{'keys':['KeyA']},{'wait':.1},{'text':'hi'},{'open':'https://example.com/'}]}])

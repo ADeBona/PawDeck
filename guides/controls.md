@@ -68,7 +68,7 @@ Give each button a name, a symbol and a color, then choose what it does. A butto
 | Type text | Types up to 500 characters in the window in front of you. |
 | Wait | Pauses for 0.1 to 10 seconds, for example while a program opens. |
 
-**Save** syncs button labels and opaque IDs to paired devices. Enable macros separately in **Devices and permissions**. Only HTTP(S), numeric Steam game IDs and existing local paths are accepted. Review missing targets before saving. Keep waits and typing within 20 seconds. A change of foreground window stops subsequent keyboard input. Stop a running macro from the tray or the tablet. Never save passwords.
+**Save** syncs button labels and opaque IDs to paired devices. Enable macros separately in **Devices and permissions**. Only HTTP(S), numeric Steam game IDs and existing local paths are accepted. If a file, folder or disk is missing, the button stays and the editor marks its target. Tapping it does nothing until the target is back. Keep waits and typing within 20 seconds. A change of foreground window stops subsequent keyboard input. Stop a running macro from the tray or the tablet. Never save passwords.
 
 Windows does not accept Win + L or Ctrl + Alt + Delete from a program. Keys do not reach a window that runs as administrator unless PawDeck does too.
 

@@ -55,8 +55,9 @@ def synchronized(fn):
     return locked
 
 
-def target_path(value):
-    """Allow explicit web links, Steam game IDs and existing local drive paths."""
+def target_path(value, known=()):
+    """Allow explicit web links, Steam game IDs and existing local drive paths.
+    A known target, or any target if known is None, may be missing for now, such as a folder on a removable disk."""
     if not isinstance(value, str) or not value.isprintable() or len(value)>2048:
         raise ValueError("Invalid target.")
     target = value.strip().strip('"')
@@ -69,18 +70,20 @@ def target_path(value):
     expanded = os.path.expandvars(target)
     if not re.match(r"^[A-Za-z]:[\\/]",expanded) or ":" in expanded[2:]:
         raise ValueError("Use HTTP(S), a Steam game ID or a local path.")
+    if known is None or target in known:
+        return target
     path = Path(expanded)
     if not path.exists() or path.resolve().drive.startswith(chr(92)):
         raise ValueError("The local target is unavailable.")
     return target
 
 
-def _step(step):
+def _step(step, known):
     """Check one step and return only the fields that belong to it."""
     if not isinstance(step, dict) or len(step.keys() & {"open", "keys", "text", "wait"}) != 1:
         raise ValueError("Choose what each step does.")
     if "open" in step:
-        return {"open": target_path(step["open"])}
+        return {"open": target_path(step["open"], known)}
     if "keys" in step:
         keys = step["keys"]
         if not isinstance(keys, list) or not 1 <= len(keys) <= 5 or not all(isinstance(key, str) and key in SCAN for key in keys):
@@ -96,8 +99,8 @@ def _step(step):
     return {"wait": step["wait"]}
 
 
-def check(data):
-    """Return a clean list of buttons, or explain what is wrong with it."""
+def check(data, known=()):
+    """Return a clean list of buttons, or explain what is wrong with it. See target_path for known."""
     if not isinstance(data, list) or len(data) > MAX_BUTTONS:
         raise ValueError(f"You can have up to {MAX_BUTTONS} buttons.")
     clean = []
@@ -109,7 +112,7 @@ def check(data):
             steps = button.get("steps")
             if not isinstance(steps, list) or not 1 <= len(steps) <= MAX_STEPS:
                 raise ValueError(f"Add from 1 to {MAX_STEPS} steps.")
-            steps = [_step(step) for step in steps]
+            steps = [_step(step, known) for step in steps]
             if sum(step.get("wait",0) + len(step.get("text",""))*.01 for step in steps) > 20:
                 raise ValueError("Use at most 20 seconds of waits and typing.")
             clean.append({"name": name, "symbol": re.sub(r"[^a-z]", "", str(button.get("symbol", "")))[:20] or "star",
@@ -136,7 +139,7 @@ def buttons():
             if not isinstance(data,list) or len(data)>MAX_BUTTONS: raise ValueError("Invalid button list.")
             for button in data:
                 try:
-                    found += check([button])
+                    found += check([button], None)
                 except ValueError as e:
                     logging.getLogger("deck").warning("[buttons] %s", e)
         except (OSError, ValueError, TypeError, KeyError) as e:
@@ -147,11 +150,53 @@ def buttons():
     return _buttons
 
 
+KINDS = {"open": lambda value: isinstance(value, str),
+         "keys": lambda value: isinstance(value, list) and all(isinstance(key, str) and key in SCAN for key in value),
+         "text": lambda value: isinstance(value, str), "wait": lambda value: type(value) in (int, float)}
+
+
+@synchronized
+def drafts():
+    """Return every readable button of the file for the editor, also those that need a review before they can run."""
+    try:
+        data = json.loads(FILE.read_text("utf-8"))
+    except (OSError, ValueError, RecursionError):
+        return []
+    found = []
+    for button in data[:MAX_BUTTONS] if isinstance(data, list) else ():
+        try:
+            found += check([button], None)
+        except ValueError:
+            steps = button.get("steps") if isinstance(button, dict) else None
+            steps = [{kind: step[kind], **({"label": str(step.get("label", ""))[:60]} if kind == "keys" else {})}
+                     for step in (steps if isinstance(steps, list) else ())[:MAX_STEPS] if isinstance(step, dict)
+                     for kind in KINDS if kind in step and KINDS[kind](step[kind])]
+            if steps:
+                found.append({"name": str(button.get("name", ""))[:24], "symbol": str(button.get("symbol", "")),
+                              "color": str(button.get("color", "")), "steps": steps})
+    return found
+
+
+def targets(items):
+    return {step["open"] for button in items for step in button["steps"] if "open" in step}
+
+
+def missing(items):
+    """List the targets that the PC cannot open now."""
+    found = []
+    for target in sorted(targets(items)):
+        try:
+            target_path(target)
+        except (OSError, ValueError):
+            found.append(target)
+    return found
+
+
 @synchronized
 def save(data):
     """Write the buttons sent by the editor and read them again at the next request."""
     global _stamp
-    clean = check(data)
+    clean = check(data, targets(drafts()))
     save_json(FILE,clean)
     _stamp = None
     return clean

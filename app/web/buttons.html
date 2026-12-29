@@ -53,6 +53,7 @@ form>*+label,form>*+h2{margin-top:22px}
 .step>.remove{padding:0;display:flex;align-items:center;justify-content:center;background:none;color:var(--soft)}
 .step .value>input,.step textarea{width:100%}
 .step .hint{margin-top:5px}
+.step .bad{color:var(--red)}
 .keys{display:flex;flex-wrap:wrap;gap:6px}
 .keys button{padding:0 11px}
 .keys button[aria-pressed=true]{background:var(--accent);color:#10181a;font-weight:600}
@@ -119,7 +120,7 @@ const EXAMPLES=[
  {name:'YouTube',symbol:'play',color:'#ff968c',steps:[{open:'https://www.youtube.com/'}]},
  {name:'Checklist',symbol:'file',color:'#ffe589',steps:[{text:'To do:\n- '}]}
 ];
-let list=[],current=-1,saved='[]',limits=[20,12],known=[];
+let list=[],current=-1,saved='[]',limits=[20,12],known=[],missing=[];
 
 let changes=[],last=null;
 function problem(items){
@@ -246,8 +247,11 @@ const FIELDS={
  open(box,step){
   const input=document.createElement('input');
   input.value=step.open;input.placeholder='https://example.com or C:\\Games';input.spellcheck=false;input.setAttribute('aria-label','Link or path');
-  input.oninput=()=>{step.open=input.value;mark();};
-  box.appendChild(input);
+  const warning=document.createElement('p');
+  warning.className='hint bad';warning.textContent='Not found on this PC right now.';
+  function paint(){warning.hidden=!missing.includes(step.open);}
+  input.oninput=()=>{step.open=input.value;paint();mark();};
+  box.append(input,warning);paint();
  },
  text(box,step){
   const area=document.createElement('textarea');
@@ -314,7 +318,7 @@ $('save').onclick=()=>{
 };
 window.addEventListener('beforeunload',e=>{if(JSON.stringify(list)!==saved)e.preventDefault();});
 deckRequest('/api/editor').then(r=>{if(!r.ok)throw new Error();return r.json();}).then(d=>{
- limits=d.limits;known=d.keys;
+ limits=d.limits;known=d.keys;missing=d.missing;
  list=d.buttons.map(({name,symbol,color,steps})=>({name,symbol,color,steps}));saved=JSON.stringify(list);
  d.colors.forEach((color,i)=>{
   const b=document.createElement('button');b.type='button';b.value=color;b.style.background=color||'conic-gradient(#8eefca,#83c5ff,#b7a3ff,#ff9ec7,#ffbf69,#8eefca)';

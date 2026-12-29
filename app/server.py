@@ -361,7 +361,8 @@ class Handler(BaseHTTPRequestHandler):
             if url.path == "/api/buttons":
                 return self.send(200, {"buttons": custom.public()})
             if url.path == "/api/editor" and self.admin():
-                return self.send(200, {"buttons": custom.buttons(), "limits": [custom.MAX_BUTTONS, custom.MAX_STEPS],
+                found = custom.drafts()
+                return self.send(200, {"buttons": found, "missing": custom.missing(found), "limits": [custom.MAX_BUTTONS, custom.MAX_STEPS],
                                        "colors": custom.COLORS, "keys": sorted(custom.SCAN)})
             if url.path in {"/icons/"+n+".png" for n in ICON_NAMES}:
                 icon=DATA / "icons" / url.path.split("/")[-1]

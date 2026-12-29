@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The selected truck game is readable again in the Games menu of the dark theme.
+- Buttons whose file, folder or disk is missing stay on the tablet and in the editor. Before, the next save deleted them. Buttons from 1.x that need a review also appear in the editor.
 
 ## 2.1.0 · 2026-12-29
 
