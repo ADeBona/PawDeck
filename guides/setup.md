@@ -47,6 +47,8 @@ The installer stores the profile under `%APPDATA%\PawDeck`. The ZIP uses its own
 | `minecraft-folders.json` | Optional Minecraft Java directories |
 | `deck.log` and backups | Local diagnostics and recovery |
 
+The default interface is English. To use Italian, quit PawDeck and set the "language" field to "it" in your local file `config.json`. Restart the PC app.
+
 Keep these files private. The public website uses simulated previews. [Read the security model](../SECURITY.md).
 
 ## Troubleshooting

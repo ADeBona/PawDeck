@@ -1,6 +1,6 @@
 {
   "folders": [
-    "D:/Games/Minecraft/Builder",
+    "%USERPROFILE%/Games/Minecraft/Builder",
     "%APPDATA%/ExampleLauncher/instances/Survival/.minecraft"
   ]
 }

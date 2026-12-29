@@ -39,6 +39,15 @@ class Protection(unittest.TestCase):
         self.assertEqual(self.auth.session(admin,True)["role"],"admin")
         return self.auth.current_pin()
 
+    def test_language_keeps_protocol_keys(self):
+        from language import Language
+        language=Language(APP/"web","it")
+        self.assertIn('lang="it"',language.page("dashboard.html"))
+        self.assertIn('Scegli app',language.page("dashboard.html"))
+        self.assertIn("Settings:'Impostazioni'",language.page("dashboard.js"))
+        self.assertIn("/api/apps",language.page("dashboard.js"))
+        self.assertEqual(language("Pair a tablet"),"Collega un tablet")
+
     def test_scoped_pairing_and_revocation(self):
         self.assertEqual(self.auth.current_pin(),"")
         pin = self.enroll()
@@ -57,6 +66,12 @@ class Protection(unittest.TestCase):
         self.auth.change(device,"preview")
         self.assertTrue(self.auth.take(device,"preview"))
         self.assertFalse(self.auth.take(device,"preview"))
+        area=[.5,.5,.25,.25]
+        self.assertFalse(self.auth.crop_allowed(self.auth.session(token),area))
+        self.auth.open_crop(device)
+        self.auth.set_crop(device,"ets2",area)
+        with self.assertRaises(ValueError):self.auth.set_crop(device,"ats",area)
+        self.assertTrue(self.auth.crop_allowed(access.Access(self.store).session(token),area))
         self.auth.change(device,"view")
         self.assertFalse(self.auth.session(token)["macros"])
         self.auth.change(device,"revoke")

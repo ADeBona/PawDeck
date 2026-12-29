@@ -7,10 +7,11 @@ import time
 
 
 class Worker:
-    def __init__(self, name):
+    def __init__(self, name, backlog=4, coalesce_only=True):
         self.name = name
         self.lock = threading.Lock()
-        self.pending = queue.PriorityQueue(maxsize=4)
+        self.pending = queue.PriorityQueue(maxsize=backlog)
+        self.coalesce_only = coalesce_only
         self.reads = {}
         self.sequence = itertools.count()
         self.thread = None
@@ -19,7 +20,7 @@ class Worker:
         with self.lock:
             if key is not None and key in self.reads:
                 return self.reads[key]
-            if self.pending.full() or (key is not None and not self.pending.empty()):
+            if self.pending.full() or (self.coalesce_only and key is not None and not self.pending.empty()):
                 raise RuntimeError("Windows is busy. Try again.")
             if self.thread is None:
                 self.thread = threading.Thread(target=self._serve, name=self.name, daemon=True)

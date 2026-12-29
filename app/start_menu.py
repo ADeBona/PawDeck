@@ -10,7 +10,7 @@ import re
 import threading
 import time
 import winreg
-from concurrent.futures import ThreadPoolExecutor
+from jobs import Worker
 from ctypes import wintypes as W
 from pathlib import Path
 
@@ -24,7 +24,7 @@ HOSTS = {"cmd", "powershell", "pwsh", "explorer", "control", "rundll32", "mmc", 
 
 shell = ctypes.WinDLL("shell32")
 kernel = ctypes.WinDLL("kernel32")
-_worker = ThreadPoolExecutor(1, thread_name_prefix="start")
+_worker = Worker("start",backlog=12,coalesce_only=False)
 _lock = threading.Lock()
 _apps, _read_at = [], float("-inf")
 
@@ -114,7 +114,7 @@ def apps(refresh=False):
     with _lock:
         if (refresh or not _apps) and time.monotonic() - _read_at > 10:
             try:
-                _apps = _worker.submit(_with_com, _read).result(timeout=20)
+                _apps = _worker.call(lambda:_with_com(_read),key="catalog",timeout=6)
             except Exception as e:
                 logging.getLogger("deck").warning("[start menu] %s: %s", type(e).__name__, e)
             _read_at = time.monotonic()
@@ -160,7 +160,7 @@ def _image(app_id, size):
 @functools.lru_cache(maxsize=300)
 def icon(app_id, size=96):
     """Return the PNG icon of an app."""
-    return _worker.submit(_with_com, _image, app_id, size).result(timeout=8)
+    return _worker.call(lambda:_with_com(_image,app_id,size),key=(app_id,size),timeout=4)
 
 
 def _window_app_id(hwnd):

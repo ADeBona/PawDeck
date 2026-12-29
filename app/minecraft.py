@@ -139,12 +139,14 @@ def _instance_dir(folder):
     return None
 
 
+BRIDGES={'pawdeck'}
+
 def _mods(folder):
     mods=folder/'mods'
     found=set()
     if not mods.is_dir():return found
     for p in mods.glob('*.jar'):
-        if not any(x in p.name.lower() for x in ('litematica','malilib','pawdeck','timodeck')): continue
+        if not any(x in p.name.lower() for x in {'litematica','malilib'} | BRIDGES): continue
         try:
             with zipfile.ZipFile(p) as z:
                 if z.getinfo('fabric.mod.json').file_size<262144:
@@ -259,8 +261,8 @@ def setup(body):
             except (ValueError,RuntimeError,OSError):
                 row['error']='Check litematica.json'
                 continue
-            row.update(changes=changes,busy=_busy(folder),bridge=bool({'pawdeck','timodeck'} & mods),
-                       canBridge=BRIDGE.is_file() and not {'pawdeck','timodeck'} & mods)
+            row.update(changes=changes,busy=_busy(folder),bridge=bool(BRIDGES & mods),
+                       canBridge=BRIDGE.is_file() and not BRIDGES & mods)
             if body.get('apply')!=row['id']:continue
             if row['busy']:raise RuntimeError('Close this Minecraft instance before configuring controls.')
             if body.get('installBridge') is True:
@@ -306,7 +308,8 @@ def games():
 
 def _indicators(proc,folder):
     state=folder/'config'/('pawdeck-'+str(proc.pid)+'.json')
-    if not state.is_file():state=folder/'config'/('timodeck-'+str(proc.pid)+'.json')
+    for mod in BRIDGES:
+        if not state.is_file():state=folder/'config'/(mod+'-'+str(proc.pid)+'.json')
     try:
         info=state.stat()
         if info.st_size>128 or info.st_mtime+1<proc.create_time():return None
@@ -344,7 +347,7 @@ def status():
     try:
         _,_,obj=_config(folder)
         binds=_bindings(obj)
-        result.update(ready=True,bridge=bool({'pawdeck','timodeck'} & mods),keys={n:k for n,k in binds.items() if _combo(k)},
+        result.update(ready=True,bridge=bool(BRIDGES & mods),keys={n:k for n,k in binds.items() if _combo(k)},
                       auto=bool(_keys(obj.get('Hotkeys',{}).get('pickBlockLast'))=='MOUSE_RIGHT' and _use(folder)))
     except (ValueError,OSError,RuntimeError):result['error']='Check the Litematica settings'
     return result

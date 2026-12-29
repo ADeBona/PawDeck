@@ -259,7 +259,7 @@ const FIELDS={
   const label=document.createElement('div'),input=document.createElement('input');
   label.className='wait';input.type='number';input.min=.1;input.max=10;input.step=.1;input.value=step.wait;input.setAttribute('aria-label','Seconds');
   input.oninput=()=>{step.wait=Number(input.value);mark();};
-  label.append(input,'seconds');box.appendChild(label);
+  label.append(input,'Seconds');box.appendChild(label);
  },
  keys(box,step){
   const row=document.createElement('div'),input=document.createElement('input'),more=document.createElement('select');

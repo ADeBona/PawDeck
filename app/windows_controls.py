@@ -792,7 +792,11 @@ def voice_off(el,toggle):
     if 'checked=false' in aria or 'pressed=false' in aria or (toggle and toggle.CurrentToggleState==0):
         return False
     label=(el.CurrentName or '').lower()
-    return any(s in label for s in ('riattiv','riabilit','unmute','undeafen','ripristina','togli silenziamento'))
+    if any(s in label for s in ('riattiv','riabilit','unmute','undeafen','ripristina','togli silenziamento')):
+        return True
+    if any(s in label for s in ('mute','deafen','disattiva','silenzia','assorda')):
+        return False
+    return None
 
 def voice(h):
     import comtypes.client as cc

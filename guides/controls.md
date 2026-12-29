@@ -70,7 +70,7 @@ The same panel works with **American Truck Simulator**, in `American Truck Simul
 
 ### Navigator
 
-In **Devices and permissions**, allow one GPS preview before setting a crop. This grant expires in 60 seconds. Leave the in-game GPS visible in the driving view. Choose **Set crop** and tap the upper-left and lower-right corners of the GPS in the captured game window. The browser remembers its own crop. Use the expand button for a larger view. Recalibrate after changes to resolution or HUD scale. For a black image, try borderless windowed mode. Windows may outline the captured window. The tablet mirrors the visible map, so hiding the in-game map hides the source too.
+In **Devices and permissions**, allow one GPS preview before setting a crop. This grant expires in 60 seconds. Leave the in-game GPS visible in the driving view. Choose **Set crop** and tap the upper-left and lower-right corners of the GPS in the captured game window. The PC remembers a crop for each device and game. Choose it within two minutes of an approved preview. Use the expand button for a larger view. Recalibrate after changes to resolution or HUD scale. For a black image, try borderless windowed mode. Windows may outline the captured window. The tablet mirrors the visible map, so hiding the in-game map hides the source too.
 
 ### Controls
 
@@ -110,7 +110,7 @@ The telemetry plugin reports parking lights, low beams, high beams, engine, wipe
 ```json
 {
   "folders": [
-    "D:/Games/Minecraft/Builder",
+    "%USERPROFILE%/Games/Minecraft/Builder",
     "%APPDATA%/ExampleLauncher/instances/Survival/.minecraft"
   ]
 }

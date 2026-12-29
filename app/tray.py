@@ -109,7 +109,7 @@ class Tray:
     def menu(self):
         items, menu, point = list(self.items()), create_menu(), W.POINT()
         for number, (name, _, checked) in enumerate(items, 1):
-            add_item(menu, 8 if checked else 0, number, name)
+            add_item(menu, 8 if checked else 0, number, self.server.translate(name))
         user.GetCursorPos(ctypes.byref(point))
         to_front(self.window)  # Without this the menu stays open when you click elsewhere.
         chosen = show_menu(menu, 0x180, point.x, point.y, 0, self.window, None)
@@ -142,14 +142,14 @@ class Tray:
 def main():
     mutex = create_mutex(None, False, NAME)  # The installer looks for it too.
     already = ctypes.get_last_error() == 183
+    if already:
+        alert("PawDeck is already running. Use the icon next to the clock.")
+        return 0
     try:
         import server
     except SystemExit:
         alert(r"Check config.json and secrets.json in %APPDATA%\PawDeck. One of them is not valid JSON.")
         return 1
-    if already:
-        alert("PawDeck is already running. Use the icon next to the clock.")
-        return 0
     tray = Tray(server)
 
     def app_icons():
@@ -157,7 +157,7 @@ def main():
         icons.main(server.DATA / "icons")
 
     def serve():
-        server.guarded(app_icons)
+        threading.Thread(target=lambda: server.guarded(app_icons),daemon=True).start()
         if server.main():
             alert(f"Port {server.PORT} is in use. Close the other program, or change the port in config.json.")
             post(tray.window, CLOSE, 0, 0)

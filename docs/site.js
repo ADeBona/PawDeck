@@ -11,8 +11,9 @@ const screens = {
   settings: ['PawDeck appearance dialog with theme and color settings', 'Tap the cat to change the panel name, theme or color source.'],
   apps: ['Choose apps from an example Windows Start menu', 'Select up to eight installed apps, reorder the row, and save it from your tablet.'],
   output: ['Windows audio output picker with example devices', 'Switch the default Windows output without leaving your game.'],
-  buttons: ['PawDeck custom buttons with sample command tiles', 'Use the PC editor to create up to 20 buttons and ordered macros; tap them from your paired tablet.'],
-  editor: ['PawDeck PC button editor with sample action steps', 'Define the action, symbol, color and ordered steps on the PC; your paired tablet only sees the button.']
+  buttons: ['PawDeck custom buttons with sample command tiles', 'Create up to 20 buttons in the PC editor. Enable macros on the devices that should run them.'],
+  devices: ['PawDeck device permissions with two sample devices', 'Match the device ID to your tablet, choose which controls to enable and revoke access from the PC.'],
+  editor: ['PawDeck PC button editor with sample action steps', 'Validate, duplicate, undo and test on the PC. The tablet sees only the button and its label.']
 };
 const prompts = {
   replace: $('#prompt').textContent,

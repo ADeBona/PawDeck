@@ -18,11 +18,18 @@ Leave your game on the main screen. Reach over to your tablet to turn down a bro
 
 [Release notes](CHANGELOG.md) · [Upgrade guide](guides/setup.md#maintenance) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
 
+<details>
+<summary>Preview device permissions in PawDeck 2.0</summary>
+
+![PC permissions with two simulated tablets](docs/assets/devices.png)
+
+</details>
+
 ## Get started in three steps
 
 1. **Install on your Windows PC.** Download [PawDeck-Setup.exe](https://github.com/milktimo6/PawDeck/releases/latest/download/PawDeck-Setup.exe) from [Releases](https://github.com/milktimo6/PawDeck/releases/latest). It contains its own runtime; Python and administrator rights are not required. Use the Start menu or the PawDeck icon near the clock.
 2. **Connect on the same private network.** Choose **Pair a tablet** in the Windows tray. Scan the address QR or type the displayed HTTPS address, match the certificate fingerprint on both screens and enter the one-time PIN within two minutes.
-3. **Make it yours.** PawDeck detects available apps and your Windows browser. Tap the cat to change the launcher and appearance. Use **Edit your buttons** on the PC and enable macros only for devices you trust.
+3. **Make it yours.** PawDeck detects available apps and your Windows browser. The interface defaults to English with an [Italian option](guides/setup.md#local-files-and-privacy). Tap the cat to change the launcher and appearance. Use **Edit your buttons** on the PC and enable macros only for devices you trust.
 
 **Prefer the ZIP?** Download [PawDeck-Windows.zip](https://github.com/milktimo6/PawDeck/releases/latest/download/PawDeck-Windows.zip), install [64-bit Python 3.13 or 3.14](https://www.python.org/downloads/windows/), extract the archive to a writable folder and run `Start-PawDeck.bat`. The first run downloads dependencies. Pair, edit and manage startup from the tray. [Both installation methods and troubleshooting](guides/setup.md).
 
@@ -66,7 +73,7 @@ The Windows release includes both optional game integrations. GitHub’s source 
 <tr><td><img alt="PawDeck theme and name settings" src="docs/assets/settings.png"><br><b>Appearance</b></td><td><img alt="PawDeck in light mode" src="docs/assets/light.png"><br><b>Light mode</b></td></tr>
 </table>
 
-Gallery screenshots and videos illustrate the 1.2 dashboard with simulated data (sample music artwork, apps, readings and GPS route). They demonstrate the interface, not live Windows/game telemetry. [View the full gallery and watch the demos](https://milktimo6.github.io/PawDeck/#demos).
+The gallery includes the new 2.0 device manager and editor alongside 1.2 dashboard examples and videos with simulated data (sample music artwork, apps, readings and GPS route). They demonstrate the interface, not live Windows/game telemetry. [View the full gallery and watch the demos](https://milktimo6.github.io/PawDeck/#demos).
 
 - [Desktop controls demo](https://milktimo6.github.io/PawDeck/assets/demo-home.mp4) · [Game panels demo](https://milktimo6.github.io/PawDeck/assets/demo-games.mp4)
 

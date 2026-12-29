@@ -1,5 +1,9 @@
 (function(){
 'use strict';
+function tileLabel(app){
+ var labels={Files:'Files',Settings:'Settings'};
+ return app.name===app.id&&Object.prototype.hasOwnProperty.call(labels,app.id)?labels[app.id]:app.name;
+}
 var VERSION=document.querySelector('meta[name=revision]').content;
 function $(id){return document.getElementById(id);}
 function fit(){
@@ -273,7 +277,7 @@ function paintPick(){
  row.textContent='';
  picked.forEach(function(app){
   var b=make('button');
-  b.appendChild(appIcon(app));b.appendChild(make('span','cut',app.name));
+  b.appendChild(appIcon(app));b.appendChild(make('span','cut',tileLabel(app)));
   b.setAttribute('aria-pressed',String(app.id===pickSelected));
   b.onclick=function(){pickSelected=pickSelected===app.id?null:app.id;paintPick();};
   row.appendChild(b);
@@ -302,7 +306,7 @@ function movePick(step){
 function filterPick(){
  var words=$('pickSearch').value.toLowerCase().split(/\s+/),count=0;
  pickButtons.forEach(function(b){
-  var name=b.app.name.toLowerCase();
+  var name=tileLabel(b.app).toLowerCase();
   b.hidden=!words.every(function(w){return name.indexOf(w)>=0;});
   if(!b.hidden)count++;
  });
@@ -312,7 +316,7 @@ function listPick(apps){
  var list=$('pickList');list.textContent='';
  pickButtons=apps.map(function(app){
   var b=make('button'),place=make('i');
-  b.app=app;b.appendChild(place);b.appendChild(make('span','cut',app.name));
+  b.app=app;b.appendChild(place);b.appendChild(make('span','cut',tileLabel(app)));
   b.insertAdjacentHTML('beforeend',svg('<path d="m5 12 4 4 10-10"/>'));
   b.showIcon=function(){b.replaceChild(appIcon(app),place);};
   b.onclick=function(){togglePick(app);};
@@ -683,7 +687,8 @@ function keyGrid(box,rows){
 }
 keyGrid($('quickKeys'),fixedKeys);keyGrid($('mapKeys'),mapKeys);
 Object.keys(keyGroups).forEach(function(name){
- var b=make('button','',name);
+ var labels={Driving:'Driving',Truck:'Truck',Cab:'Cab',Views:'Views'};
+ var b=make('button','',labels[name]||name);
  $('groups').appendChild(b);
  b.onclick=function(){
   Array.prototype.forEach.call($('groups').children,function(el){el.setAttribute('aria-pressed',String(el===b));});
@@ -695,7 +700,7 @@ $('groups').firstChild.click();
 var initialBox=[.708,.626,.287,.367],gpsBox=initialBox,gpsTick=0,gpsBusy=false,gpsVersion=0,firstCorner=null;
 var TRUCKS={ets2:['ETS2','Euro Truck Simulator 2'],ats:['ATS','American Truck Simulator']},truckGame='ets2',truckSig='';
 function readCrop(game){
- try{var stored=JSON.parse(localStorage.getItem(game+'.gps'));if(Array.isArray(stored)&&stored.length===4)return stored;}catch(e){}
+ return access.regions&&access.regions[game];
 }
 function showTrucks(game){
  var sig=game.game+' '+game.installed.join();
@@ -828,9 +833,9 @@ function closeCrop(){
 }
 $('cancelCrop').onclick=function(){closeCrop();syncGPS();};
 function saveCrop(rect){
- gpsBox=rect;
- try{localStorage.setItem(truckGame+'.gps',JSON.stringify(rect));}catch(e){}
- closeCrop();syncGPS();
+ post('/api/crop',{game:truckGame,region:rect}).then(function(){
+  gpsBox=rect;closeCrop();syncGPS();toast('GPS crop saved');
+ }).catch(function(e){toast(e.message);});
 }
 $('resetCrop').onclick=function(){saveCrop(initialBox);};
 function boxStyle(el,x,y,w,h){
@@ -863,7 +868,7 @@ $('preview').onclick=function(e){
    firstCorner=null;$('corner').hidden=true;
    $('cropInfo').textContent='Try again from the top left corner of the GPS';return;
   }
-  saveCrop([firstCorner[0],firstCorner[1],w,h]);toast('GPS crop saved');
+  saveCrop([firstCorner[0],firstCorner[1],w,h]);
  }
 };
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('calibrate').hidden)$('cancelCrop').click();});
@@ -883,7 +888,7 @@ function openMenu(anchor,app,keyboard){
   hideMenu(false);
   shadePressed=false;menuOwner=app.id;menuAnchor=anchor;
   anchor.setAttribute('aria-expanded','true');
-  $('appName').textContent=app.name;
+  $('appName').textContent=tileLabel(app);
   $('appShade').hidden=false;
   var box=anchor.getBoundingClientRect(),menu=$('appMenu'),mid=box.left+box.width/2;
   var left=Math.max(9,Math.min(innerWidth-menu.offsetWidth-9,mid-menu.offsetWidth/2));
@@ -896,7 +901,7 @@ function attachMenu(anchor,app){
   var timer=0,x=0,y=0,held=false,release=0;
   anchor.setAttribute('aria-haspopup','dialog');
   anchor.setAttribute('aria-expanded','false');
-  anchor.title=app.name+' · Hold for more actions';
+  anchor.title=tileLabel(app)+' · Hold for more actions';
   function stop(){
     clearTimeout(timer);timer=0;
     anchor.classList.remove('holding');
@@ -991,7 +996,7 @@ function showContext(c){
   c.apps.forEach(function(a){
    var b=make('button');
    b.appendChild(appIcon(a));
-   b.appendChild(make('span','cut',a.name));
+   b.appendChild(make('span','cut',tileLabel(a)));
    attachMenu(b,a);
    b.onclick=function(e){
     if(b.blockClick||!$('appShade').hidden){e.preventDefault();return;}

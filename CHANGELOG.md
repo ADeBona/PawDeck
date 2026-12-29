@@ -11,6 +11,7 @@ Quit 1.x and disable its old Startup shortcut. Reopen PawDeck, choose **Pair a t
 - Individual seven-day sessions, revocation, view and control roles, PC-only administration, expiring one-use PINs, per-address backoff and local HTTPS.
 - PC approval for full truck game previews and Minecraft changes. Rate-limited capture, strict request validation, local-only sensor URLs and atomic settings and button saves.
 - PC button editor with validation, undo, duplicate and a countdown before testing. Macros recheck local targets and foreground focus, support cancellation and limit waits and typing.
+- English and Italian are served from one codebase. Set the language in the local profile.
 - Automatic default browser and app detection. Preferences stay in local files.
 - Bounded COM work, coalesced reads, cached game state and safer Discord and Java detection.
 - Request deadlines, offline controls with retry, dialog keyboard navigation and preserved drafts. Designed for tablets from 800 × 480 CSS pixels in landscape.

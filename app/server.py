@@ -4,8 +4,8 @@ import hashlib
 import access
 from access import save as save_json
 import transport
+from language import Language
 import ssl
-from jobs import Worker
 import re
 from html import escape
 import ipaddress
@@ -42,6 +42,7 @@ minecraft.GAME_FOLDERS = DATA / "minecraft-folders.json"
 DEFAULT_CONFIG = {
     "port": 8787,
     "name": "PawDeck",
+    "language": "en",
     "theme": "dark", "accentMode": "cover", "color": "#8eefca",
     "prefer_player": "spotify",
     "sensors_url": "http://127.0.0.1:8085/data.json",
@@ -60,12 +61,14 @@ if sys.stdout is not None:
 first_start = not CONFIG_FILE.exists()
 config = access.settings(CONFIG_FILE, DEFAULT_CONFIG)
 PORT = config["port"]
+if config.get("legacy_bridge"):
+    ets2.LEGACY_BRIDGE = config["legacy_bridge"]
+    minecraft.BRIDGES.add(ets2.LEGACY_BRIDGE.lower())
 auth = access.Access(SECRETS_FILE)
 fingerprints = {}
 
 
 backend = Backend(config)
-start_worker = Worker("start-menu")
 custom.FILE = CONFIG_FILE.with_name("buttons.json")
 
 
@@ -183,6 +186,7 @@ lan_servers = {}
 
 
 WEB = ROOT / "web"
+translate = Language(WEB,config["language"])
 ASSETS = {"/dashboard.css": "text/css", "/dashboard.js": "text/javascript", "/symbols.js": "text/javascript", "/request.js": "text/javascript"}
 
 def page_version():
@@ -190,7 +194,7 @@ def page_version():
     paths = [WEB / "dashboard.html", *(WEB / url[1:] for url in ASSETS)]
     stamps = tuple(path.stat().st_mtime_ns for path in paths)
     if getattr(page_version, "stamps", None) != stamps:
-        page_version.tag = hashlib.sha256(b"\0".join(path.read_bytes() for path in paths)).hexdigest()[:12]
+        page_version.tag = hashlib.sha256(b"\0".join(translate.page(path.name).encode() for path in paths)).hexdigest()[:12]
         page_version.stamps = stamps
     return page_version.tag
 
@@ -205,9 +209,9 @@ def connect_page():
         codes.append(f"<figure>{code}<figcaption>{address}</figcaption><code>SHA-256 {fingerprints.get(ip,'')}</code></figure>")
     waiting = "<p>Connect this PC to your network. Its address appears here.</p>"
     hint = "This PC is on more than one network. If a code does not open, try the next one." if len(codes) > 1 else ""
-    html = (WEB / "connect.html").read_text("utf-8")
+    html = translate.page("connect.html")
     seconds = max(0,int(auth.until-time.monotonic())) if pin else 0
-    return html.replace("__CODES__", "".join(codes) or waiting).replace("__HINT__", hint).replace("__PIN__", pin or "Closed").replace("__SECONDS__",str(seconds))
+    return html.replace("__CODES__", "".join(codes) or waiting).replace("__HINT__", translate(hint)).replace("__PIN__", pin or translate("Closed")).replace("__SECONDS__",str(seconds))
 
 
 def unlocked():
@@ -236,6 +240,10 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def send(self, code, body=b"", kind="application/json", extra=(), cache="no-store"):
+        if isinstance(body,dict):
+            for field in ("error","note"):
+                if isinstance(body.get(field),str):
+                    body[field]=translate(body[field])
         if isinstance(body, (dict, list)):
             body = json.dumps(body, ensure_ascii=False).encode()
         self.send_response(code)
@@ -293,9 +301,9 @@ class Handler(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in urllib.parse.parse_qs(url.query).items()}
         user = self.identity()
         if url.path=="/request.js":
-            return self.send(200,(WEB/"request.js").read_bytes(),"text/javascript; charset=utf-8")
+            return self.send(200,translate.page("request.js").encode(),"text/javascript; charset=utf-8")
         if url.path=="/local" and self.local():
-            return self.send(200,(WEB/"local.html").read_bytes(),"text/html; charset=utf-8")
+            return self.send(200,translate.page("local.html").encode(),"text/html; charset=utf-8")
         if url.path in ("/connect","/devices","/buttons","/api/devices","/api/editor"):
             if not self.admin():
                 return self.denied()
@@ -304,18 +312,18 @@ class Handler(BaseHTTPRequestHandler):
             if url.path=="/connect":
                 return self.send(200,connect_page().encode(),"text/html; charset=utf-8")
             if url.path in ("/devices","/buttons"):
-                return self.send(200,(WEB/(url.path[1:]+".html")).read_bytes(),"text/html; charset=utf-8")
+                return self.send(200,translate.page(url.path[1:]+".html").encode(),"text/html; charset=utf-8")
         if url.path == "/":
             if not user:
                 page="local.html" if self.local() else "pair.html"
-                return self.send(200,(WEB/page).read_bytes(),"text/html; charset=utf-8")
-            html = (WEB / "dashboard.html").read_text("utf-8").replace("__VERSION__",page_version()).replace("__DECK_NAME__",escape(config["name"]))
+                return self.send(200,translate.page(page).encode(),"text/html; charset=utf-8")
+            html = translate.page("dashboard.html").replace("__VERSION__",page_version()).replace("__DECK_NAME__",escape(config["name"]))
             return self.send(200, html.encode(), "text/html; charset=utf-8")
         if not user:
             return self.send(401, {"error": "Pairing required"})
         try:
             if url.path in ASSETS:
-                return self.send(200,(WEB / url.path[1:]).read_bytes(),ASSETS[url.path]+"; charset=utf-8")
+                return self.send(200,translate.page(url.path[1:]).encode(),ASSETS[url.path]+"; charset=utf-8")
             if url.path == "/api/state":
                 if q.get("v") != page_version():
                     return self.send(401, {"error": "Reload required"})
@@ -336,9 +344,9 @@ class Handler(BaseHTTPRequestHandler):
                 if not icon.is_file(): icon=ROOT / "icons" / "PawDeck.png"
                 return self.send(200,icon.read_bytes(),"image/png",cache="private, max-age=604800")
             if url.path == "/api/apps":
-                return self.send(200, {"apps": start_worker.call(backend.app_choices,key="apps"), "row": backend.row, "limit": ROW_LIMIT})
+                return self.send(200, {"apps": backend.app_choices(), "row": backend.row, "limit": ROW_LIMIT})
             if url.path.startswith("/appicon/"):
-                icon = start_worker.call(lambda:backend.app_icon(url.path[9:].removesuffix(".png")),key=url.path)
+                icon = backend.app_icon(url.path[9:].removesuffix(".png"))
                 if icon:
                     return self.send(200, icon, "image/png", cache="private, max-age=86400")
             if url.path.startswith("/mixicon/"):
@@ -413,8 +421,13 @@ class Handler(BaseHTTPRequestHandler):
             preview=body.get("preview") is True
             if not auth.allow(device,"preview" if preview else "gps",5 if preview else .06):
                 return self.send(429,{"error":"Please wait before refreshing the GPS."})
+            if not preview and not self.admin() and not auth.crop_allowed(user,body.get("region")):
+                return self.send(403,{"error":"Set the GPS crop with an approved preview first."})
             if preview and not self.admin() and not auth.take(device,"preview"):
                 return self.send(403,{"error":"Allow one GPS preview in Devices on the PC first."})
+        if self.path=="/api/crop":
+            auth.set_crop(device,body.get("game"),body.get("region"))
+            return self.send(200,{"ok":True})
         if self.path=="/api/litematica" and "apply" in body and not self.admin() and not auth.take(device,"setup"):
             return self.send(403,{"error":"Allow one Minecraft change in Devices on the PC first."})
         if self.path=="/api/action" and body.get("id") in ("button","cancel_button") and not user["macros"]:
@@ -454,6 +467,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:
                 log.warning("[GPS] %s: %s",type(exc).__name__,exc)
                 return self.send(503,{"error":"GPS unavailable. Try borderless windowed mode."})
+            if jpeg and preview:auth.open_crop(device)
             return self.send(200,jpeg,"image/jpeg",extra=(("X-Deck-Lights", str(ets2.lights(ets2.running()))),)) if jpeg else self.send(204)
         if self.path == "/api/editor":
             if body.get("test") is True:

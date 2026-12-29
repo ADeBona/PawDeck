@@ -73,14 +73,16 @@ def running():
                 continue
         return 0
 
+LEGACY_BRIDGE = None
+
 def lights(pid):
     """Read the four-byte mapping only when the game plugin created it."""
     if not pid:
         return 0
     read = 4 # FILE_MAP_READ
     handle = _kernel.OpenFileMappingW(read, False, f'Local\\PawDeck.Lights.v1.{pid:08x}')
-    if not handle:  # Older telemetry plug-in
-        handle = _kernel.OpenFileMappingW(read, False, f'Local\\TimoDeck.Lights.v1.{pid:08x}')
+    if not handle and LEGACY_BRIDGE:  # Older telemetry plug-in
+        handle = _kernel.OpenFileMappingW(read, False, f'Local\\{LEGACY_BRIDGE}.Lights.v1.{pid:08x}')
     if not handle:
         return 0
     try:

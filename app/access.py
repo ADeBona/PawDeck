@@ -73,6 +73,11 @@ def settings(path, defaults):
         value = source.get(key)
         if isinstance(value, str) and value.strip() and len(value)<=24 and value.isprintable():
             out[key] = value.strip()
+    if source.get("language") in ("en","it"):
+        out["language"]=source["language"]
+    legacy=source.get("legacy_bridge")
+    if isinstance(legacy,str) and re.fullmatch(r"[a-zA-Z0-9_]{2,32}",legacy):
+        out["legacy_bridge"]=legacy
     color = source.get("color")
     if isinstance(color,str) and re.fullmatch(r"#[a-fA-F0-9]{6}", color):
         out["color"] = color
@@ -102,6 +107,16 @@ def digest(token):
     return sha256(token.encode()).hexdigest()
 
 
+DEFAULT_REGION = [.708,.626,.287,.367]
+
+
+def valid_region(region):
+    if not isinstance(region,list) or len(region)!=4 or not all(type(v) in (float,int) and 0<=v<=1 for v in region):
+        return False
+    x,y,w,h=region
+    return w>=.04 and h>=.04 and x+w<=1 and y+h<=1 and w*h<=.5
+
+
 class Access:
     def __init__(self, path):
         self.path = path
@@ -121,6 +136,9 @@ class Access:
                     and row.get("role") in ROLES and type(row.get("macros")) is bool
                     and type(row.get("expires")) is int and time.time()<row["expires"]<=time.time()+LIFETIME):
                     self.devices[key] = {k:row[k] for k in ("role","macros","expires","id")}
+                    if isinstance(row.get("regions"),dict):
+                        self.devices[key]["regions"]={k:v for k,v in row["regions"].items()
+                            if k in ("ets2","ats") and valid_region(v)}
         if data != {"devices":self.devices}:
             self._store(self.devices)
 
@@ -216,7 +234,7 @@ class Access:
             else:
                 raise ValueError()
             self._store(rows)
-            for verb in ("setup","preview"):
+            for verb in ("setup","preview","crop"):
                 self.grants.pop((device,verb),None)
 
     def take(self,device,action):
@@ -231,3 +249,22 @@ class Access:
             self.limits = {k:v for k,v in self.limits.items() if v>now}
             self.limits[device,action]=now+interval
             return True
+
+
+    def open_crop(self,device):
+        with self.lock:
+            self.grants[device,"crop"]=time.monotonic()+120
+
+    def set_crop(self,device,game,region):
+        with self.lock:
+            if game not in ("ets2","ats") or not valid_region(region):
+                raise ValueError()
+            rows={k:v.copy() for k,v in self.devices.items()}
+            row=next((v for v in rows.values() if v["id"]==device and v["role"]=="control"),None)
+            if not row or not self.take(device,"crop"):
+                raise ValueError()
+            row["regions"]={**row.get("regions",{}),game:region}
+            self._store(rows)
+
+    def crop_allowed(self,user,region):
+        return valid_region(region) and (region==DEFAULT_REGION or region in user.get("regions",{}).values())
