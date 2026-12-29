@@ -6,6 +6,7 @@ import sources
 from access import save as save_json
 import transport
 from language import Language
+import socket
 import ssl
 import re
 from html import escape
@@ -575,12 +576,23 @@ class Server(ThreadingHTTPServer):
         try:
             if self.tls:
                 request.settimeout(4)
+                if request.recv(1,socket.MSG_PEEK) not in (b"",b"\x16"):
+                    return self.point_to_https(request)
                 request=self.tls.wrap_socket(request,server_side=True)
             super().process_request_thread(request,address)
         except OSError:
             request.close()
         finally:
             self.slots.release()
+
+    def point_to_https(self,request):
+        """Browsers open a typed address as plain HTTP. Send them to the encrypted one, and nothing else."""
+        try:
+            request.recv(8192)
+            ip,port = self.server_address
+            request.sendall(f"HTTP/1.1 307 Temporary Redirect\r\nLocation: https://{ip}:{port}/\r\nContent-Length: 0\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n".encode())
+        finally:
+            self.shutdown_request(request)
 
     allow_reuse_address = os.name != "nt"
 

@@ -1,6 +1,6 @@
 """Regression tests. Isolated profiles, ephemeral loopback listeners and simulated inputs."""
 from concurrent.futures import ThreadPoolExecutor
-from http.client import HTTPSConnection
+from http.client import HTTPConnection, HTTPSConnection
 import json
 from pathlib import Path
 import shutil
@@ -178,6 +178,11 @@ class Protection(unittest.TestCase):
                 res.read()
                 return res
             try:
+                typed=HTTPConnection(addr,httpd.server_port,timeout=4)
+                typed.request('GET','/api/state',headers={'Cookie':'__Host-paw=x'})
+                res=typed.getresponse()
+                self.assertEqual((res.status,res.getheader('Location'),res.read()),(307,f'https://{host}/',b''))
+                typed.close()
                 self.assertEqual(ask('/connect').status,403)
                 self.assertEqual(ask('/',Host="example.org").status,403)
                 res=ask('/api/pair',{'pin':self.enroll()})

@@ -6,7 +6,7 @@
 
 On Windows, click the cat by the clock and choose **Pair a tablet**. In the installed edition you can also search Start for **PawDeck - Pair a tablet** and confirm the prompt on your PC. Find the six-digit PIN above the QR code. A saved HTML file cannot generate one. Opening a new pairing window replaces any previous PIN.
 
-Bookmark the complete **https://** address shown by the PC. Some tablet browsers try plain HTTP when you enter just the IP and port, which can look like a connection failure. Compare the certificate fingerprint on the two devices before entering a PIN.
+Bookmark the complete **https://** address shown by the PC. If you type only the IP and port, PawDeck sends the browser to the encrypted address. Compare the certificate fingerprint on the two devices before entering a PIN.
 
 ## Before you start
 
