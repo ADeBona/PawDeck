@@ -36,7 +36,16 @@
 <nav id="apps" aria-label="Quick launch"></nav>
 <div id="main">
 <section class="card" id="player">
-<button id="cover" aria-label="Browse Spotify library"><span id="art"></span></button>
+<button id="cover" aria-label="Browse Spotify library"><span id="art"></span><span id="stand" aria-hidden="true"></span></button>
+<button type="button" id="turntable" aria-label="Play or pause">
+ <span class="cabinet" aria-hidden="true"><span class="badge">PawDeck</span></span>
+ <span class="chassis" aria-hidden="true">
+  <span class="platter"><span class="disc"><span id="labelArt"></span></span><span class="spindle"></span></span>
+  <span class="pivot"></span><span class="cradle"></span>
+  <span id="tonearm"><span class="weight"></span><span class="shaft"></span><span class="cartridge"></span></span>
+  <span class="knob"></span><span class="led"></span>
+ </span>
+</button>
 <div id="track"><div class="cut" id="title">Waiting for music</div><div class="cut" id="artist">Spotify</div></div>
 <div class="flex" id="progress"><span id="pos">0:00</span><div class="bar"><div id="fill"></div></div><span id="dur">0:00</span></div>
 <div class="flex" id="transport">
@@ -89,7 +98,7 @@
   <svg id="mcSymbol" viewBox="0 0 32 32"><path d="M16 2 29 9v14l-13 7-13-7V9Z" fill="#63e8a51a"/><path d="m3 9 13 7 13-7M16 16v14M9.5 5.5l13 7M9.5 12.5l13-7"/></svg>
   <div id="mcHeading"><h2>Minecraft <span>· Litematica</span></h2><p id="mcStatus" class="cut" role="status">Waiting for Minecraft</p></div>
   <button class="btn" id="mcSetup"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8"/></svg>Set up keys</button>
-  <button class="btn" id="openPrism">Open Prism<svg viewBox="0 0 24 24"><path d="m5 19 14-14M7 5h12v12"/></svg></button>
+  <button class="btn" id="openLauncher"><span id="launcherName">Minecraft Launcher</span><svg viewBox="0 0 24 24"><path d="m5 19 14-14M7 5h12v12"/></svg></button>
  </div>
  <div id="mcLeft">
   <div id="mcDirect"></div>
@@ -114,11 +123,12 @@
  </div>
 </section>
 
-<div id="musicBar"><button id="backHome" class="square" aria-label="Back to Home"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><div class="flex"><img alt="" src="/icons/Spotify.png">Spotify</div><button id="musicFull" class="square" aria-label="Full screen"></button></div>
+<div id="musicBar"><button id="backHome" class="square" aria-label="Back to Home"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><div class="flex" id="musicSource"></div><button id="musicFull" class="square" aria-label="Full screen"></button></div>
 </main>
 <section class="overlay" id="preferences" hidden>
  <form id="personalize" class="sheet card" role="dialog" aria-modal="true" aria-labelledby="prefHeading">
   <div class="flex spread"><h2 id="prefHeading">Settings</h2><button class="square close" type="button" aria-label="Close"></button></div>
+  <div class="prefColumns"><div>
   <label for="deckName">Panel name</label>
   <input id="deckName" required maxlength="24" autocomplete="off" class="field" spellcheck="false">
   <h3>Theme</h3>
@@ -132,8 +142,27 @@
    <button type="button" data-choice="fixed"><svg viewBox="0 0 24 24"><path d="M12 2c-2 4-7 9-7 13a7 7 0 1 0 14 0c0-4-5-9-7-13Z"/></svg>Fixed color</button>
   </div>
   <div id="palette" aria-label="Available colors"></div>
-  <small id="accessInfo"></small>
+
   <div id="rowPref" class="flex spread"><h3>Quick launch</h3><button type="button" id="chooseApps" class="btn">Choose apps</button></div>
+  </div><div>
+  <label for="playerChoice">Music service</label>
+  <select id="playerChoice" class="field"><option value="spotify">Spotify</option><option value="apple">Apple Music</option><option value="youtube">YouTube Music</option></select>
+  <label for="homeChoice">Home player</label>
+  <select id="homeChoice" class="field"><option value="active">Follow active media</option><option value="preferred">Selected service only</option></select>
+  <div id="webOptions" hidden><label for="webChoice">Browser playback</label>
+  <select id="webChoice" class="field"><option value="named">Match service and song</option><option value="browser">Use single browser session</option></select>
+  <small id="webHelp">Keep the music tab visible. Single session mode can control unrelated browser audio.</small></div>
+  <h3>Full-screen player</h3>
+  <div class="prefRow" id="chooseStyle">
+   <button type="button" data-choice="normal"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M10 8l6 4-6 4z"/></svg>Normal</button>
+   <button type="button" data-choice="vinyl"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><path d="M5 12a7 7 0 0 1 7-7m7 7a7 7 0 0 1-7 7"/></svg>Vinyl</button>
+  </div>
+  <label for="truckChoice">Truck simulator</label>
+  <select id="truckChoice" class="field"><option value="auto">Automatic</option><option value="ets2">Euro Truck Simulator 2</option><option value="ats">American Truck Simulator</option></select>
+  <label for="mcChoice">Minecraft launcher</label>
+  <select id="mcChoice" class="field"><option value="auto">Automatic</option></select>
+  </div></div>
+  <small id="accessInfo"></small>
   <div id="saveRow" class="flex"><button id="cancelPref" type="button" class="btn">Cancel</button><button id="savePref" type="submit" class="btn primary">Save changes</button></div>
  </form>
 </section>

@@ -40,6 +40,7 @@ if(location.hash)history.replaceState(null,'','/'); // A paired tablet scanned t
 
   var toastTimer;
   function toast(text) {
+    $('toast').classList.toggle('musicToast',page==='music');
     $('toast').textContent = text;
     $('toast').hidden = false;
     clearTimeout(toastTimer);
@@ -56,7 +57,8 @@ if(location.hash)history.replaceState(null,'','/'); // A paired tablet scanned t
     });
   }
   function act(id, value) {
-    if(page==='music'&&['playpause','previous','next','shuffle','repeat'].indexOf(id)>=0)id='sp_'+id;
+    if(page==='music'&&['playpause','previous','next','shuffle','repeat'].indexOf(id)>=0)id='player_'+id;
+    if(/^(player_)?(playpause|previous|next)$/.test(id))value=playingSource&&playingSource.app;
     return post('/api/action', { id: id, value: value }).then(function (d) {
       if (d.note) toast(d.note);
       if(d.ctx)showContext(d.ctx);
@@ -71,6 +73,10 @@ if(location.hash)history.replaceState(null,'','/'); // A paired tablet scanned t
       if(b.getAttribute('aria-busy')==='true')return;
       b.setAttribute('aria-busy','true');
       act(b.id).then(function(){b.removeAttribute('aria-busy');});
+    }else if(b.closest('#transport')){
+      if(b.getAttribute('aria-busy')==='true')return;
+      b.setAttribute('aria-busy','true');
+      act(b.getAttribute('data-act')).then(function(){b.removeAttribute('aria-busy');});
     }else act(b.getAttribute('data-act'));
   });
 
@@ -98,21 +104,33 @@ if(location.hash)history.replaceState(null,'','/'); // A paired tablet scanned t
     drawProgress();
   }
   function drawProgress() {
+    var ratio=song.dur?Math.max(0,Math.min(1,song.pos/song.dur)):0;
+    var vinyl=page==='music'&&appearance.musicStyle==='vinyl';
+    var changed=$('home').classList.contains('vinyl')!==vinyl;
+    $('home').classList.toggle('vinyl',vinyl);
+    if(changed)fit();
+    $('home').classList.toggle('playing',vinyl&&song.playing&&!document.hidden);
+    if(vinyl){
+      // Intersect a fixed-length arm with the current groove on the platter plane.
+      var distance=Math.sqrt(.483*.483+.215*.215),length=.53,radius=.327-.19*ratio;
+      var angle=Math.atan2(.483,.215)-Math.acos((distance*distance+length*length-radius*radius)/(2*distance*length));
+      $('tonearm').style.transform='rotate('+(playingSource&&playingSource.app?angle:0)+'rad)';
+    }
     $('pos').textContent = mmss(song.pos);
     $('dur').textContent = mmss(song.dur);
-    $('fill').style.transform = 'scaleX(' + (song.dur ? song.pos / song.dur : 0) + ')';
+    $('fill').style.transform = 'scaleX(' + ratio + ')';
   }
   function showArt(url) {
     if (url === artShown) return;
     artShown = url;
     var box = $('art');
-    function blank() { box.style.backgroundImage = ''; box.innerHTML = ICON.note+pill; setAccent(null); }
+    function blank() { $('labelArt').style.backgroundImage = box.style.backgroundImage = ''; box.innerHTML = ICON.note+pill; setAccent(null); }
     if (!url) { blank(); return; }
     var img = new Image();
     img.onload = function () {
       if (url !== artShown) return;
       box.innerHTML = pill;
-      box.style.backgroundImage = 'url("' + url + '")';
+      $('labelArt').style.backgroundImage = box.style.backgroundImage = 'url("' + url + '")';
       setAccent(img);
     };
     img.onerror = function () {
@@ -176,11 +194,21 @@ if(location.hash)history.replaceState(null,'','/'); // A paired tablet scanned t
     };
   });
   function showSong(s) {
+    var service=playerName();
+    EMPTY.closed[1]='Tap play to open '+service;
+    var coverLabel=service==='Spotify'?'Browse Spotify library':'Open '+service;
+    $('cover').setAttribute('aria-label',coverLabel);
+    $('cover').title=coverLabel;
+    var title=s.status==='playing'?'Pause':s.app?'Play':'Open '+service;
+    ['play','turntable'].forEach(function(id){$(id).setAttribute('aria-label',title);});
+    ['previous','next'].forEach(function(id){
+      document.querySelector('[data-act="'+id+'"]').disabled=!s.app||s[id]===false;
+    });
     showModes(s);
     var empty = EMPTY[s.status];
     $('title').textContent = empty ? empty[0] : s.title;
     var by = s.artist || s.album || '';
-    if (s.app && s.app !== 'Spotify') by += (by ? ' · ' : '') + s.app;
+    if (s.app && s.app !== service) by += (by ? ' · ' : '') + s.app;
     $('artist').textContent = empty ? empty[1] : by;
     $('progress').style.visibility = empty || !s.dur ? 'hidden' : 'visible';
     showArt(empty ? '' : s.art);
@@ -203,7 +231,43 @@ $('voiceTitle').innerHTML=LOGOS.Discord+'Discord';
 $('libtitle').innerHTML=LOGOS.Spotify+'Your library';
 
 $('reload').innerHTML=svg('<path d="M20 11a8 8 0 1 0-2 7M20 4v7h-7"/>');
-var pill='<span class="pill">'+LOGOS.Spotify+'Library</span>';
+var spotifyPill='<span class="pill">'+LOGOS.Spotify+'Library</span>';
+var pill=spotifyPill,launcherList=null,launcherSig='',playerNames={spotify:'Spotify',apple:'Apple Music',youtube:'YouTube Music'};
+var defaults={musicStyle:'normal',prefer_player:'spotify',truckGame:'auto',mcLauncher:'auto',webSession:'named',homeMedia:'active'};
+function playerName(){return playerNames[appearance.prefer_player]||'Spotify';}
+function sourceBadge(){
+ var service=playerName();
+ pill=service==='Spotify'?spotifyPill:'';
+ ['goMusic','musicSource'].forEach(function(id){
+  $(id).innerHTML=service==='Spotify'?LOGOS.Spotify:ICON.note;
+  $(id).appendChild(document.createTextNode(service));
+ });
+ if(artShown!==null)$('art').innerHTML=($('art').style.backgroundImage?'':ICON.note)+pill;
+}
+function currentLauncher(){
+ var key=appearance.mcLauncher;
+ return (launcherList||[]).filter(function(a){return key==='auto'||key===a.id;})[0];
+}
+function syncLaunchers(list){
+ var key=(draft||appearance).mcLauncher,sig=JSON.stringify([list,key]);
+ if(launcherSig===sig)return;
+ launcherSig=sig;launcherList=list;mcSignature='';
+ var menu=$('mcChoice');
+ menu.textContent='';
+ menu.add(new Option(!list?'Searching on PC…':list.length?'Automatic'+' · '+list[0].name:'No launcher found','auto'));
+ (list||[]).forEach(function(a){menu.add(new Option(a.name,a.id));});
+ if(key&&key!=='auto'&&!(list||[]).some(function(a){return a.id===key;}))menu.add(new Option(key+' · '+'Unavailable',key));
+ menu.value=key;
+}
+var selectors={playerChoice:'prefer_player',truckChoice:'truckGame',mcChoice:'mcLauncher',webChoice:'webSession',homeChoice:'homeMedia'};
+Object.keys(selectors).forEach(function(id){
+ $(id).onchange=function(){
+  if(!draft)return;
+  draft[selectors[id]]=this.value;
+  if(id==='playerChoice'){draft.webSession='named';draft.homeMedia='preferred';}
+  paintPrefs();
+ };
+});
 var appearance={name:'PawDeck',theme:'dark',accentMode:'cover',color:'#8eefca'},draft=null,coverColor=null,appearanceSig='';
 function applyColor(){
  var p=draft||appearance,root=document.documentElement.style;
@@ -214,16 +278,20 @@ function paintPrefs(){
  document.documentElement.setAttribute('data-theme',p.theme);
  document.querySelector('meta[name=theme-color]').setAttribute('content',p.theme==='light'?'#eef1f6':'#101215');
  document.title=$('name').textContent=p.name||'PawDeck';applyColor();
- if(!draft)return;
- ['chooseTheme','chooseSource','palette'].forEach(function(group,i){
-  var active=[p.theme,p.accentMode,p.accentMode==='fixed'?p.color:''][i];
+ if(!draft){sourceBadge();return;}
+ syncLaunchers(launcherList);
+ Object.keys(selectors).forEach(function(id){$(id).value=p[selectors[id]];});
+ $('webOptions').hidden=p.prefer_player==='spotify';
+ ['chooseTheme','chooseSource','palette','chooseStyle'].forEach(function(group,i){
+  var active=[p.theme,p.accentMode,p.accentMode==='fixed'?p.color:'',p.musicStyle][i];
   Array.prototype.forEach.call($(group).children,function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-choice')===active));});
  });
 }
 function syncPrefs(p){
  if(!p||JSON.stringify(p)===appearanceSig)return;
- appearanceSig=JSON.stringify(p);appearance=p;
- if(!draft)paintPrefs();
+ appearanceSig=JSON.stringify(p);
+ appearance=Object.assign({},defaults,p);truckSig='';mcSignature='';
+ if(!draft){drawProgress();paintPrefs();}
 }
 ['#8eefca','#83c5ff','#b7a3ff','#ff9ec7','#ff968c','#ffbf69','#ffe589','#adf184'].forEach(function(color,i){
  var b=make('button'),label=['Mint','Sky','Lavender','Pink','Coral','Orange','Yellow','Lime'][i];
@@ -231,18 +299,18 @@ function syncPrefs(p){
  b.title=label;b.style.backgroundColor=color;
  b.innerHTML=svg('<path d="m5 12 4 4 10-10"/>');$('palette').appendChild(b);
 });
-['chooseTheme','chooseSource','palette'].forEach(function(group,i){
+['chooseTheme','chooseSource','palette','chooseStyle'].forEach(function(group,i){
  $(group).onclick=function(e){
   var b=e.target.closest('button');
   if(!b||!draft)return;
-  draft[['theme','accentMode','color'][i]]=b.getAttribute('data-choice');
+  draft[['theme','accentMode','color','musicStyle'][i]]=b.getAttribute('data-choice');
   if(i===2)draft.accentMode='fixed';
   paintPrefs();
  };
 });
 $('logo').onclick=function(){
  hideMenu(false);gamesMenu(false);
- draft=JSON.parse(JSON.stringify(appearance));
+ draft=Object.assign({},defaults,appearance);$('personalize').scrollTop=0;
  $('deckName').value=draft.name;$('preferences').hidden=false;paintPrefs();
 };
 $('deckName').oninput=function(){if(draft){draft.name=this.value.trim();paintPrefs();}};
@@ -259,7 +327,7 @@ $('personalize').onsubmit=function(e){
  if(!draft.name){toast('Enter a name');return;}
  $('savePref').disabled=true;
  post('/api/appearance',draft).then(function(d){
-   draft=null;$('preferences').hidden=true;appearanceSig='';syncPrefs(d);
+   draft=null;$('preferences').hidden=true;appearanceSig='';syncPrefs(d);refresh();
    toast('Settings saved');$('logo').focus();
  }).catch(function(e){toast(e.message);}).then(function(){$('savePref').disabled=false;});
 };
@@ -362,7 +430,7 @@ function modal(){
  return null;
 }
 function focusables(m){
- return Array.prototype.slice.call(m.querySelectorAll('button:not([disabled]),input:not([disabled]),[tabindex="0"]')).filter(function(el){return el.getClientRects().length;});
+ return Array.prototype.slice.call(m.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex="0"]')).filter(function(el){return el.getClientRects().length;});
 }
 function focusDialog(){
  var m=modal();
@@ -441,8 +509,8 @@ function switchPage(to){
  $('goGames').setAttribute('aria-pressed',String(to==='truck'||to==='mine'));
  closeCrop();syncGPS();
  if(page==='music'&&previousPage==='buttons')$('backHome').setAttribute('aria-label','Back to Buttons');
- if(page==='music'&&(!playingSource||playingSource.app!=='Spotify'))showSong({status:'closed'});
- fit();refresh();
+ if(page==='music'&&(!playingSource||(!playingSource.preferred&&playingSource.app!==playerName())))showSong({status:'closed'});
+ drawProgress();fit();refresh();
 }
 $('goHome').onclick=function(){switchPage('home');};
 $('backHome').onclick=function(){switchPage(previousPage);};
@@ -587,7 +655,9 @@ function showMC(d){
  if(sig===mcSignature)return;
  mcSignature=sig;mcData=d;
  var ready=!!(d&&d.focus&&d.ready);
- $('openPrism').hidden=!!(d&&(d.focus||d.prism===false));
+ var launcher=currentLauncher();
+ $('openLauncher').hidden=!launcher||!!(d&&d.running);
+ $('launcherName').textContent=launcher?launcher.name:'';
  $('mcStatus').classList.toggle('ready',ready);
  $('mcStatus').textContent=ready?(d.name+(!d.indicators?' · Indicators offline':!d.auto?' · Set up Auto Pick':' · Indicators live')):
   d&&d.focus?(d.error||d.name+' · Litematica and MaLiLib required'):d&&d.running?'Focus Minecraft on the PC':'Waiting for Minecraft to be in focus';
@@ -603,9 +673,9 @@ function showMC(d){
   b.querySelector('small').textContent=missing?(key?'Pick Block only':'Set up key'):keyLabel(key);
  });
 }
-$('openPrism').onclick=function(){
+$('openLauncher').onclick=function(){
  if(this.disabled)return;
- this.disabled=true;act('litematica','prism');setTimeout(function(){$('openPrism').disabled=false;},4000);
+ this.disabled=true;act('open_launcher');setTimeout(function(){$('openLauncher').disabled=false;},4000);
 };
 $('mcSchemes').onclick=function(){mcTab(false);};
 $('mcVisual').onclick=function(){mcTab(true);};
@@ -703,16 +773,17 @@ function readCrop(game){
  return access.regions&&access.regions[game];
 }
 function showTrucks(game){
- var sig=game.game+' '+game.installed.join();
+ var sig=game.game+' '+game.installed.join()+' '+appearance.truckGame;
  if(sig===truckSig)return;
  truckSig=sig;
- var list=game.game?[game.game]:game.installed,box=$('startGame');
+ var choices=appearance.truckGame==='auto'?game.installed:[appearance.truckGame];
+ var list=game.game?[game.game]:choices,box=$('startGame');
  truckGame=list[0];
- gpsBox=readCrop(truckGame)||readCrop('ets2')||initialBox;
+ gpsBox=readCrop(truckGame)||initialBox;
  $('truckName').textContent=list.map(function(key){return TRUCKS[key][0];}).join(' and ');
  $('truckTitle').textContent=list.length>1?'Truck Simulator':TRUCKS[truckGame][1];
  box.textContent='';
- game.installed.forEach(function(key){
+ choices.forEach(function(key){
   var b=make('button','btn'),icon=make('img');
   icon.alt='';icon.src='/icons/Steam.png';
   b.appendChild(icon);b.appendChild(document.createTextNode('Start '+TRUCKS[key][0]));
@@ -1057,6 +1128,8 @@ function showAudio(v,mix){
   setVol(v.level);
   $('master').classList.toggle('off',v.muted);
   $('mute').innerHTML=v.muted?ICON.mute:ICON.sound;
+   $('mute').setAttribute('aria-label',v.muted?'Unmute Windows':'Mute Windows');
+   $('mute').setAttribute('aria-pressed',String(v.muted));
  }
  var sig=JSON.stringify(mix.map(function(a){return [a.id,a.icon];}));
  if(sig!==mixSig){
@@ -1187,7 +1260,9 @@ function load(offset){
   $('more').hidden=next==null;done();
  },function(e){$('libstatus').textContent=e.message;$('more').hidden=next==null;done();});
 }
+$('turntable').onclick=function(){if(page==='music')$('play').click();};
 $('cover').onclick=function(){
+ if(playerName()!=='Spotify'){act('open_player');return;}
  $('library').hidden=false;
  if(Date.now()-loadedAt>90000)load(0);
 };
@@ -1206,7 +1281,7 @@ function connected(ok){
  if(!changed)return;
  Array.prototype.forEach.call(document.querySelectorAll('#home,.overlay,#appShade'),function(e){e.inert=!ok;});
  if(ok){focusDialog();syncGPS();}
- else{song.playing=false;setGame(false);lampState(0);$('retry').focus();}
+ else{song.playing=false;drawProgress();setGame(false);lampState(0);$('retry').focus();}
 }
 function showAccess(a){
  if(!a||JSON.stringify(access)===JSON.stringify(a))return;
@@ -1219,12 +1294,12 @@ function showAccess(a){
 function refresh(){
  if(inflight){refreshAgain=true;return inflight;}
  var requested=page;
- inflight=deckRequest('/api/state?v='+VERSION+(requested==='music'?'&player=spotify':requested==='mine'?'&game=minecraft':''),{},4500).then(function(r){
+ inflight=deckRequest('/api/state?v='+VERSION+(requested==='music'?'&player=preferred':requested==='mine'?'&game=minecraft':''),{},4500).then(function(r){
   if(r.status===401){location.reload();throw new Error('version');}
   if(!r.ok)throw new Error('offline');return r.json();
  }).then(function(d){
   fails=0;connected(true);showAccess(d.access);
-  syncPrefs(d.appearance);syncButtons(d.buttons);
+  syncPrefs(d.appearance);syncLaunchers(d.launchers);syncButtons(d.buttons);
   if(requested!==page){refresh();return;}
   updateGame(d.ets2,d.minecraft);
   if(requested!==page)return;
@@ -1247,6 +1322,9 @@ $('retry').onclick=function(){
  refresh().then(function(){$('retry').disabled=false;});
 };
 window.addEventListener('online',loop);
-document.addEventListener('visibilitychange',function(){if(!document.hidden)loop();});
+document.addEventListener('visibilitychange',function(){
+ if(!document.hidden){drawProgress();loop();}
+ else $('home').classList.remove('playing');
+});
 tick();setInterval(tick,1000);loop();
 })();

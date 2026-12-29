@@ -14,7 +14,8 @@
   figure { width: 310px; max-width:100%; } code{display:block;overflow-wrap:anywhere;margin-top:12px;color:#a8bbce;font-size:14px}
   figure svg { display: block; width: 310px; height: 310px; background: #fff; border-radius: 18px; }
   figcaption { margin-top: 12px; color: #f2efe9; font-size: 20px; }
-  strong { color: #78ebc4; font-size: 30px; font-weight: 600; letter-spacing: 5px; margin-left: 8px; vertical-align: middle; }
+  .pin { margin-top: 20px; font-size: 19px; color: white; }
+  strong { display: block; padding: 8px; color: #78ebc4; font-size: 44px; font-weight: 600; letter-spacing: 6px; margin-left: 8px; vertical-align: middle; }
   #note { margin-top: 26px; font-size: 15px; }
 </style>
 </head>
@@ -22,9 +23,10 @@
 <main>
   <h1>Pair a tablet</h1>
   <p>Connect the tablet to the same network as this PC, then scan the code with its camera.</p>
+  <p class="pin">One-time PIN <strong>__PIN__</strong></p>
   <div id="codes">__CODES__</div>
   <p>__HINT__</p>
-  <p>Check the certificate fingerprint above on the tablet. Then enter the one-time PIN <strong>__PIN__</strong></p>
+  <p>Compare the fingerprints before entering the PIN. Use the full HTTPS address.</p>
   <p id="note"><span id="seconds"></span> · Keep the PIN private. <a style="color:#78ebc4" href="/devices">Devices and permissions</a></p>
 </main>
 <script>

@@ -2,6 +2,12 @@
 
 [Home](../README.md) · [Controls](controls.md) · [Customization](customize.md) · [Security](../SECURITY.md)
 
+## Finding the PIN
+
+On Windows, click the cat by the clock and choose **Pair a tablet**. In the installed edition you can also search Start for **PawDeck - Pair a tablet** and confirm the prompt on your PC. Find the six-digit PIN above the QR code. A saved HTML file cannot generate one. Opening a new pairing window replaces any previous PIN.
+
+Bookmark the complete **https://** address shown by the PC. Some tablet browsers try plain HTTP when you enter just the IP and port, which can look like a connection failure. Compare the certificate fingerprint on the two devices before entering a PIN.
+
 ## Before you start
 
 Use Windows 10 or 11 x64, signed in as a regular user. Choose a trusted private network shared with a tablet. Allow inbound TCP on the configured port (default 8787) only on your private network. Do not forward the port. Use a current browser with JavaScript, cookies, TLS and CSS Grid. The supported layout is a landscape tablet at least 800 × 480 CSS pixels. Small phones may scroll and are not a supported layout.

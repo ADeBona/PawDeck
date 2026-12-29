@@ -22,7 +22,7 @@
 <main id="top">
   <section class="hero wrap" aria-label="Overview">
     <div class="intro">
-      <div class="eyebrow"><i></i> v2.0 &nbsp;/&nbsp; Windows &nbsp;/&nbsp; Local HTTPS</div>
+      <div class="eyebrow"><i></i> v2.1 &nbsp;/&nbsp; Windows &nbsp;/&nbsp; Local HTTPS</div>
       <h1>Your PC.<br><em>One tap away.</em></h1>
       <p>Turn a spare tablet into a touch control panel for Windows. Pick your apps, switch audio outputs, create your own shortcuts and control your games without leaving the action.</p>
       <div class="actions">
@@ -36,6 +36,7 @@
       <button id="enlarge" aria-label="Enlarge the selected dashboard preview"><img id="preview" src="assets/home.png" alt="PawDeck Home with app shortcuts, media controls, Discord and volume sliders" width="1620" height="960" fetchpriority="high"></button>
       <div class="choices" aria-label="Preview screens" role="group">
         <button data-view="home" aria-pressed="true">Home</button>
+        <button data-view="vinyl" aria-pressed="false">Vinyl</button>
         <button data-view="music" aria-pressed="false">Spotify</button>
         <button data-view="truck" aria-pressed="false">ETS2</button>
         <button data-view="ats" aria-pressed="false">ATS</button>
@@ -59,7 +60,7 @@
     <div class="grid">
       <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z"/></svg><h3>Choose &amp; launch apps</h3><p>Choose up to eight Windows Start-menu apps, including supported Microsoft Store apps, installed web apps and games. Tap to launch, focus or restore; hold to minimize or close.</p></article>
       <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v8m0 4v6M12 3v3m0 4v11m8-18v11m0 4v3M1 13h6m2-5h6m2 8h6"/></svg><h3>Windows audio mixer</h3><p>Adjust master volume and active per-app audio sessions, mute with one tap and switch the default output between speakers, headphones and other devices. Separate Windows call-device routing is unchanged.</p></article>
-      <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16V5l12-2v11M8 9l12-2"/><ellipse cx="5" cy="17" rx="3" ry="3"/><ellipse cx="17" cy="15" rx="3" ry="3"/></svg><h3>Music &amp; Spotify</h3><p>Home follows available Windows media sessions. Spotify’s dedicated landscape player supports previous/next, play/pause, shuffle and repeat when exposed. Tap the artwork to browse accessible Spotify albums and playlists.</p></article>
+      <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16V5l12-2v11M8 9l12-2"/><ellipse cx="5" cy="17" rx="3" ry="3"/><ellipse cx="17" cy="15" rx="3" ry="3"/></svg><h3>Music &amp; Vinyl</h3><p>Choose Spotify, Apple Music or YouTube Music. Put the current cover on a record sleeve and a spinning label. The arm follows the track when Windows supplies timing. Library browsing requires Spotify desktop.</p></article>
       <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17H2V5h12v12H9m5-9h4l4 5v4h-1m-6 0h-1"/><circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/></svg><h3>ETS2 &amp; American Truck Simulator</h3><p>Both games support 47 driving, cabin and camera commands. Crop and enlarge the live in-game GPS, with a saved crop per game. Optional SCS telemetry reports eight switch indicators, including changes made on a wheel.</p></article>
       <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><h3>Minecraft Java</h3><p>Use 25 Litematica shortcuts for layers, schematics, rendering and placement. Configure supported profiles and hotkeys. Optional Fabric indicators track Easy Place and Auto Pick. <strong>Prism is optional; Bedrock is unsupported.</strong></p></article>
       <article><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg><h3>Your tablet, your style</h3><p>Tap the cat to rename your panel, choose light or dark mode, follow album colors or pick one of eight accents. Saved preferences sync across paired browsers; full screen is browser-dependent.</p></article>
@@ -91,7 +92,7 @@
     <dl class="extras">
       <div><dt>Spotify &amp; Discord</dt><dd>Desktop clients; Discord voice needs the two configured global shortcuts. Media and status depend on the Windows/client APIs.</dd></div>
       <div><dt>Truck simulators</dt><dd>Installed, focused ETS2 or ATS; Steam for start buttons. SCS telemetry DLL optional for live switches. Windows captures the visible GPS independently.</dd></div>
-      <div><dt>Minecraft Java</dt><dd>Compatible Litematica + MaLiLib; standard/Prism setup or register your game folder. Optional indicators need Fabric Loader, Java 17+ and compatible mods.</dd></div>
+      <div><dt>Minecraft Java</dt><dd>Compatible Litematica + MaLiLib; pick an installed launcher and register extra game folders as needed. Optional indicators need Fabric Loader, Java 17+ and compatible mods.</dd></div>
       <div><dt>Hardware sensors</dt><dd>Optional LibreHardwareMonitor local web server for compatible temperatures/GPU sensors; supported NVIDIA GPU readings may come directly from the driver.</dd></div>
     </dl>
     <a class="textlink" href="https://github.com/milktimo6/PawDeck/blob/main/guides/controls.md">Detailed requirements by feature ↗</a>
@@ -130,7 +131,7 @@
     <div><div class="eyebrow">06 &nbsp; / &nbsp; FAQ</div><h2>Before you start.</h2></div>
     <div>
       <details open><summary>Do I need Python or to install an app on the tablet?</summary><p>No. The installer includes its own runtime; Python is required only for the ZIP. A compatible tablet browser is enough. Windows is the host, not Android, macOS or Linux.</p></details>
-      <details><summary>Do I need Prism Launcher?</summary><p>No. The standard Java folder and supported Prism profiles are detected automatically. For a different launcher, register the actual game folder in <code>app/minecraft-folders.json</code>. Java must run from that folder. Litematica commands require Litematica and MaLiLib. <a href="https://github.com/milktimo6/PawDeck/blob/main/guides/controls.md#minecraft-java">See the folder example</a>.</p></details>
+      <details><summary>Do I need Prism Launcher?</summary><p>No. Pick an installed launcher in Settings. The standard Java folder and supported Prism profiles are detected automatically. For a different launcher, register the actual game folder in <code>app/minecraft-folders.json</code>. Java must run from that folder. Litematica commands require Litematica and MaLiLib. <a href="https://github.com/milktimo6/PawDeck/blob/main/guides/controls.md#minecraft-java">See the folder example</a>.</p></details>
       <details><summary>Can I use an old Android tablet?</summary><p>Yes, if its browser supports modern JavaScript, cookies, CSS Grid and Fetch. Use landscape at 800 × 480 CSS pixels or larger and a browser that can verify the local TLS certificate. Full screen depends on browser support. Try the local address before enabling startup.</p></details>
       <details><summary>How do I manage access?</summary><p>Use a trusted private network with Windows unlocked. Each session lasts seven days. Choose view or control access and revoke devices from the tray. Keep the port private. Read the <a href="https://github.com/milktimo6/PawDeck/blob/main/SECURITY.md">security guide</a>.</p></details>
       <details><summary>Do I need the games or Spotify?</summary><p>Home works independently. Use the integrations you have. Music controls depend on what the active player exposes to Windows. Discord voice controls require two configured keybinds.</p></details>

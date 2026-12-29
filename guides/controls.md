@@ -34,6 +34,20 @@ If the voice state is unknown, no hotkey is sent. Leave the keybind editor and t
 
 Status depends on what the desktop client exposes through Windows accessibility. Client updates, language and minimized windows can limit detection. Verify the buttons in Discord if a change is unconfirmed.
 
+## Music and Vinyl
+
+Tap the cat, choose **Music service** and **Full-screen player**, then save. Tap the service name at the top to enter full screen. Normal shows large cover art. Vinyl puts it on a sleeve and a rotating label. Tap the record to pause or play. The arm follows position and duration, including after a seek. Without a timeline it stays at the outer groove. The tablet animates the record at 33⅓ RPM and respects reduced motion.
+
+- Spotify, Apple Music and YouTube Music use Windows media sessions. Open the selected service and start playback on the PC. Each app determines which artwork, timing and transport controls it shares. Only Spotify desktop offers library browsing. For other services the sleeve opens the app or its web player.
+- On Home, choose **Follow active media** for general Windows playback or **Selected service only** to keep a video from taking over. Changing services selects the latter. The full-screen player always requests the selected service.
+- For web playback, leave the music tab visible in its own window so the window title can be matched to the track and service. Some browsers hide these details. **Use single browser session** explicitly lets PawDeck use an unidentified browser session when there is only one. That can control unrelated audio. Disable it if you share the browser with other media.
+
+## Game preferences
+
+Choose **Automatic**, **Euro Truck Simulator 2** or **American Truck Simulator** in Settings. The choice controls the shortcut when no game is running. The running game takes priority and uses its own GPS crop.
+
+Choose the Minecraft launcher found on this PC. PawDeck checks the Windows Start menu, common installation folders and known Prism locations while a tablet is connected. Recheck after a minute if you just installed one. Automatic picks the first match, preferring Prism. The play button opens the launcher. Instance discovery and Litematica setup remain separate. Use the game folder guide below for other instance layouts.
+
 ## Spotify
 
 1. Open Spotify desktop on the PC and play a track. The Home card follows the active media session. Tap **Spotify** for the landscape player.

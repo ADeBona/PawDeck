@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.0 · 2026-12-29
+
+- Added Normal and Vinyl full-screen styles. The sleeve and label use the current artwork. The tonearm follows playback and seeking when timing is available.
+- Added Spotify, Apple Music and YouTube Music preferences with separate Home session routing. Browser fallback requires an explicit choice.
+- Added a truck simulator preference and installed Minecraft launcher discovery. A running truck game takes priority over the saved shortcut.
+- Revised tablet settings, control feedback, keyboard focus and Italian labels. The PC displays its PIN above the QR code. The Windows installer adds a pairing shortcut with local confirmation.
+- Upgrading from 2.0 preserves the profile and unexpired paired sessions.
+
 ## 2.0.0 · 2026-12-29
 
 ### Upgrade

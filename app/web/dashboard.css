@@ -360,8 +360,8 @@ dialog,.overlay{position:fixed;inset:0;top:0;left:0;bottom:0;right:0;background:
 #mcStatus.ready{color:var(--mint)}
 #mcHead button{display:flex;align-items:center;margin-left:.85rem;font-weight:560;flex-shrink:0;height:3.85rem;font-size:1.17rem}
 #mcSetup svg{margin-right:.72rem}
-#openPrism{background:var(--mint);color:#102518}
-#openPrism svg{margin-left:.6rem;width:1.6rem}
+#openLauncher{background:var(--mint);color:#102518}
+#openLauncher svg{margin-left:.6rem;width:1.6rem}
 #mcLeft,#mcRight,#mcLayers{min-height:0;min-width:0}
 #mcLeft{display:grid;grid-template-rows:29fr 71fr;grid-gap:var(--gap)}
 #mcDirect,#layerNav,#modeNav,#mcGrid{display:grid;grid-gap:.88rem;min-height:0;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -412,7 +412,7 @@ dialog,.overlay{position:fixed;inset:0;top:0;left:0;bottom:0;right:0;background:
 #brand{max-width:25%;min-width:0}
 #logo{cursor:pointer;flex:none}
 #personalize{width:44rem;padding:1.75rem 2rem 2rem}
-#personalize h3,#personalize label{display:block;color:var(--soft);font-size:1.14rem;font-weight:600;margin:1.35rem 0 .65rem}
+#personalize h3,#personalize label{display:block;color:var(--soft);font-size:1.14rem;font-weight:600;margin:1rem 0 .56rem}
 #deckName{color:var(--text);font-size:1.4rem;user-select:text;-webkit-user-select:text;border:1px solid var(--line);background:var(--key)}
 .prefRow,#palette{display:grid;grid-template-columns:1fr 1fr;grid-gap:.8rem}
 .prefRow button{height:4.15rem;border:1px solid var(--line);background:var(--key);font-weight:550;display:flex;align-items:center;justify-content:center}
@@ -513,7 +513,7 @@ dialog,.overlay{position:fixed;inset:0;top:0;left:0;bottom:0;right:0;background:
 [data-theme=light] #lightKey[data-level="0"] i:first-child{background:#192637}
 [data-theme=light] #minecraft{--mint:#147852}
 [data-theme=light] #home.mine #minecraft{--mint:#147852}
-[data-theme=light] #mcHead #openPrism,[data-theme=light] #mcTabs button[aria-pressed=true]{color:#fff}
+[data-theme=light] #mcHead #openLauncher,[data-theme=light] #mcTabs button[aria-pressed=true]{color:#fff}
 [data-theme=light] .mcKey,[data-theme=light] #mcDirect .mcKey:not(.enabled),[data-theme=light] .mcProfile{background:#f2f5fa;border-color:#d7dfeb}
 [data-theme=light] #mcGrid .mcKey svg{color:#4b54a6}
 [data-theme=light] .mcKey small{color:#53657c}
@@ -532,3 +532,99 @@ dialog,.overlay{position:fixed;inset:0;top:0;left:0;bottom:0;right:0;background:
 .viewOnly :is(#apps,#mixer,#discord,#buttonGrid,.truckKey,[data-act],#savePref,#chooseApps){pointer-events:none;opacity:.62}
 @media (orientation:landscape) and (max-width:799px){body{min-width:800px;overflow:auto}}
 @media (orientation:landscape) and (max-height:479px){body{min-height:480px;overflow:auto}}
+/* Tablet settings and touch feedback */
+button,select{touch-action:manipulation;transition:background-color .15s,box-shadow .15s,opacity .15s}
+button:disabled,button[aria-busy=true]{cursor:default}
+button:not(:disabled):active{box-shadow:inset 0 0 0 2px #ffffff50}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button[aria-busy=true]{opacity:.64;pointer-events:none}
+@media (hover:hover){button:not(:disabled):hover{box-shadow:inset 0 0 0 1px #98aabc80}}
+#personalize{width:80rem;padding-bottom:0}
+.prefColumns{display:grid;grid-template-columns:1fr 1fr;gap:3.3rem}
+.prefColumns>div{min-width:0}
+#personalize select{cursor:pointer;color:var(--text);font:inherit;border:1px solid var(--line);background:var(--key);padding:0 .9rem}
+#personalize option{background:var(--surface);color:var(--text)}
+#personalize :is(.field,.btn,.prefRow button){min-height:42px}
+#webHelp,#accessInfo{display:block;color:var(--soft);line-height:1.45;font-size:max(12px,1.08rem);margin:.6rem 0}
+#saveRow{position:sticky;bottom:0;background:var(--surface);padding:1.2rem 0;z-index:1}
+#musicSource svg{margin-right:.5em}
+#tabs #goMusic{white-space:nowrap;flex-shrink:0}
+#transport button{min-height:40px}
+@media(max-aspect-ratio:1/1){.prefColumns{display:block}#personalize{width:44rem}}
+@media(max-width:980px){#date{display:none}#clock{margin-left:auto}}
+#stand,#turntable{display:none}
+
+/* The listening room. Geometry is relative to the width of the turntable.
+   The record spins below a stationary reflection. Only the arm pivots. */
+#home.music.vinyl{background:#a87850 url('/room.png') center/100% 89% no-repeat;background-position:top;color:#fff}
+#home.music.vinyl:before{opacity:1;background:linear-gradient(180deg,#29160732,transparent 28%,transparent 62%,#21120660 78%,#17120e 84%)}
+.vinyl #musicBar{top:3.1vh;z-index:2;pointer-events:none}
+.vinyl #musicBar button,.vinyl #musicSource{color:#fff9ed;background:#20180fbd;border:1px solid #fff3;box-shadow:0 .3em 1em #37200621;pointer-events:auto}
+.vinyl #musicSource{font-size:1.42rem;border-radius:4rem;padding:.54em 1.1em}
+.vinyl #musicSource img,.vinyl #musicSource svg{width:1.38em;height:1.38em}
+.vinyl #main{padding:0}
+.vinyl #player{display:block;position:relative;overflow:visible}
+.vinyl #cover{position:absolute;left:8%;bottom:25%;display:block;width:32vw;height:32vw;width:min(32vw,52vh);height:min(32vw,52vh);transform:perspective(120vw) rotateY(9deg) rotateZ(-3deg);border-radius:0}
+.vinyl #art{position:absolute;inset:0;width:100%!important;height:100%!important;border-radius:.28%;box-shadow:1px 0 #f7e6c6,3px 1px #765337,5px 2px #432d18,1.3vw 1.1vw 1.5vw #2515045e;z-index:2}
+.vinyl #art:after{content:'';position:absolute;inset:0;background:linear-gradient(96deg,#fff1ce3d,transparent 1%,#0a010218 1.5%,#ffecd61c 2%,transparent 4%),linear-gradient(134deg,#fff7dc28,transparent 58%,#120c0522);box-shadow:inset 0 0 1px 1px #fff3}
+.vinyl #stand{display:block;position:absolute;left:-3%;width:106%;height:6%;bottom:-5.5%;background:repeating-linear-gradient(#5b280618 0 1px,transparent 2px 3px),linear-gradient(100deg,#a8662c,#d49144 22%,#753715);box-shadow:0 .38vw .5vw #1b0909c4,1.5vw 1vw 1.3vw #2010038a;border-radius:3%;border-top:2px solid #f3bb6c;z-index:3}
+.vinyl #stand:before{content:'';position:absolute;inset:-64% 0 100%;background:linear-gradient(#482008,#c78335);clip-path:polygon(3% 0,97% 0,100% 100%,0 100%)}
+.vinyl #turntable{display:block;position:absolute;font-size:50vw;font-size:min(50vw,84vh);width:1em;height:.36em;bottom:28%;left:44%;border-radius:.012em;isolation:isolate}
+.vinyl #turntable:active{background:none;box-shadow:none;opacity:1}
+.cabinet,.chassis,.chassis span{display:block;position:absolute}
+.cabinet{left:-3.8%;width:107.6%;bottom:-18%;height:23%;border-radius:.009em;background:repeating-linear-gradient(178deg,#3619003b 0,transparent 1px,#ffbb6a18 2px,transparent 4px),linear-gradient(100deg,#663111,#a2612e 5%,#6a3719 51%,#462411 97%,#2d1608);box-shadow:inset 0 -.004em .004em #34140282,0 .012em .01em -.004em #210c05e6,.038em .027em .046em #281001aa}
+.badge{position:absolute;left:5%;bottom:13%;font-size:.019em;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:#40200d;text-shadow:0 1px #dca35a91}
+.chassis{left:0;top:-.2em;width:1em;height:.76em;transform:perspective(5em) rotateX(63deg);background:linear-gradient(114deg,#fff1c8,#dccba5 51%,#ae9873);border-radius:.009em;box-shadow:0 .009em #947449,0 .018em #40240f,inset 0 0 .006em white}
+.chassis:before{content:'';position:absolute;inset:.014em;border:1px solid #4d381b30;border-radius:inherit}
+.platter{width:.706em;height:.706em;left:.044em;top:.017em;border-radius:50%;background:#130f09;box-shadow:0 .005em #e4dcc7,0 .014em #948876,0 .017em #eadabc,0 .025em #817462,0 .028em #ccc2a9,0 .038em #52493d,.015em .05em .024em #34220fd4}
+.platter:before,.platter:after{content:'';position:absolute;border-radius:50%;inset:0}
+.platter:before{background:repeating-radial-gradient(circle closest-side,transparent 0 16%,#c7beb34d 16.3%,#060609 16.8%,transparent 17%),repeating-radial-gradient(circle closest-side,#151414 0 1px,#282626 1.5px,#101010 2.4px);border:.004em solid #100f10}
+.platter:after{background:conic-gradient(from 6deg,#fff0,#ffd69712 34deg,#fff2cf38 69deg,#fbd2930a 88deg,#08070a55 120deg,transparent 161deg,#fff6da0a 210deg,#ffe5b43d 250deg,#fff0de0a 273deg,#0d080433 300deg,transparent);box-shadow:inset 0 0 0 .004em #000a,inset .003em .005em .01em #ffe5b333}
+.disc{inset:.008em;border-radius:50%;background:conic-gradient(transparent 8%,#fff1c509 21%,transparent 33%,#0001 58%,transparent 74%,#fff1 90%,transparent);animation:spinRecord 1.8s linear infinite paused}
+@keyframes spinRecord{to{transform:rotate(360deg)}}
+.vinyl.playing .disc{animation-play-state:running}
+#labelArt{inset:34%;border-radius:50%;background:var(--accent) center/cover;box-shadow:0 0 0 .003em #000,0 0 0 .005em #fff2}
+.spindle{left:49%;bottom:49%;width:2%;height:7%;border-radius:50% 50% 25% 25%;background:linear-gradient(90deg,#544632,#fff6dc 36%,#50483d 90%);box-shadow:.006em .003em .005em #0008;z-index:1}
+.pivot,.knob{border-radius:50%;background:radial-gradient(circle closest-side,#aaa99e,#58514a 50%,#201d1b 55%,#191716 90%,#827260);width:.112em;height:.112em;left:.824em;top:.099em;box-shadow:0 .024em #1c1917,.019em .046em .021em #220e068c}
+.cradle{left:.857em;top:.418em;background:linear-gradient(90deg,#181615,#746a59 23%,#302923 75%,#171512);width:.046em;height:.033em;border-radius:20%;box-shadow:0 .008em #383127,.005em .018em .008em #230e035e}
+#tonearm{left:.88em;top:.155em;width:0;height:0;transform-origin:0 0;transform:rotate(0deg);transition:transform 1s linear}
+.weight{left:-.031em;top:-.106em;width:.062em;height:.098em;border-radius:20%;background:linear-gradient(90deg,#191916,#56524c 25%,#151213 77%,#292521);box-shadow:.01em .016em .01em #180d05a8}
+.shaft{left:-.01em;top:-.02em;width:.02em;height:.53em;background:linear-gradient(90deg,#514535,#e5d6b8 24%,#fff5cf 35%,#908369 64%,#31291f 96%);box-shadow:.024em .026em .008em #100803a1}
+.shaft:before{content:'';position:absolute;top:-.012em;left:-.024em;width:.068em;height:.068em;background:radial-gradient(#393432 14%,#bdb196 19%,#50463a 25%,#282522 70%);border-radius:50%}
+.cartridge{width:.041em;height:.082em;top:.469em;left:-.021em;transform:rotate(18deg);border-radius:15%;background:linear-gradient(95deg,#5b5448,#252321 25%,#141414);border-bottom:.015em solid #cf6021;box-shadow:.012em .014em .008em #0c0604be}
+.cartridge:before{content:'';position:absolute;width:.007em;height:.007em;border-radius:50%;background:#cbbfa5;left:20%;top:38%;box-shadow:.017em 0 #cbbfa5}
+.knob{width:.068em;height:.068em;top:.632em;left:.851em;background:conic-gradient(#767266,#fff9df,#999488,#ded1b2,#746e63);box-shadow:0 .012em #605542,.01em .021em .014em #32220c75}
+.led{width:.012em;height:.012em;left:.785em;top:.689em;background:#5d3520;border-radius:50%}
+.playing .led{background:#ffa455;box-shadow:0 0 .012em orange}
+.vinyl #track,.vinyl #progress,.vinyl #transport{position:absolute;left:5%;width:43%;margin:0;text-align:left}
+.vinyl #track{bottom:8%}
+.vinyl #title{font-size:2.28rem;line-height:1.3;white-space:nowrap;display:block;text-overflow:ellipsis}
+.vinyl #artist{color:#e1d3c4!important;font-size:1.38rem;margin-top:.18rem}
+.vinyl #progress{color:#f4e3d3!important;bottom:3.1%;font-size:1.16rem}
+.vinyl #progress .bar{background:#fff3!important;height:.36rem;margin:0 1rem}
+.vinyl #transport{left:auto;right:4%;bottom:4%;height:13%;max-width:39rem}
+.vinyl #transport button{color:#fffaf0;width:18%;height:100%}
+.vinyl #transport #play{width:6.25rem;height:6.25rem;color:#1c140a;background:#fff2dc}
+.vinyl #transport #play svg{width:3.1rem;height:3.1rem}
+.vinyl #transport .mode.enabled{color:var(--accent)}
+@media(max-aspect-ratio:13/10){
+ .vinyl #cover{left:5%;width:36vw;height:36vw}
+ .vinyl #turntable{font-size:50vw;left:45%}
+}
+@media(max-aspect-ratio:1/1){
+ .vinyl #cover{left:28vw;width:42vw;height:42vw;bottom:53%}
+ .vinyl #turntable{font-size:76vw;left:12vw;bottom:25%}
+ .vinyl #transport{bottom:1%;width:90%;max-width:none;right:5%;height:9%}
+ .vinyl #track{bottom:14%;width:90%;text-align:center}
+ .vinyl #progress{bottom:11%;width:90%}
+}
+@media(prefers-reduced-motion:reduce){.disc{animation:none}#tonearm,button{transition:none}}
+
+#toast.musicToast{bottom:auto;top:13%;font-size:1.14rem}
+.viewOnly :is(#turntable,#cover,#transport,#startGame,#openLauncher){pointer-events:none}
+#personalize :is(label,h3){font-size:max(12px,1.14rem)}
+#personalize :is(.field,.btn,.prefRow button){font-size:max(13px,1.22rem)}
+#personalize .close{min-height:40px;min-width:40px}
+
+[data-theme=light] .vinyl #transport .mode.enabled{background:transparent;color:var(--accent)}
+#home.vinyl #transport button:focus-visible{outline-offset:0}

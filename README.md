@@ -12,7 +12,13 @@
 
 Leave your game on the main screen. Reach over to your tablet to turn down a browser, mute your Discord mic or change the music. PawDeck runs on your PC and serves a touch interface to paired browsers over your local network. You can use an older Android tablet in landscape with no companion app or PawDeck account.
 
-## New in 2.0
+## New in 2.1
+
+[![Vinyl mode with a rotating album label and tonearm](docs/assets/vinyl.png)](guides/controls.md#music-and-vinyl)
+
+Choose **Normal** or **Vinyl** in the cat menu. Vinyl puts your current cover on the sleeve and spinning record. Tap the record to pause. The arm moves with the track when Windows shares its timeline.
+
+Choose Spotify, Apple Music or YouTube Music, pick a truck simulator and launch Minecraft with an installed launcher. [Player and game settings](guides/controls.md#music-and-vinyl) · [Finding your PIN](guides/setup.md#finding-the-pin)
 
 **Upgrading from 1.x? Pair each tablet again.** The new address uses HTTPS. Browser sessions expire after seven days. The PC tray lets you revoke a device, choose view or control access and enable macros separately. The button editor now includes validation, undo, duplicate and a test countdown. The dashboard can recover from a stalled connection without losing a settings draft.
 
@@ -57,7 +63,7 @@ The Windows release includes both optional game integrations. GitHub’s source 
 | --- | --- | --- |
 | [Home](guides/controls.md#home) | Launch, restore or focus the apps you choose from the Start menu. Hold a tile to minimize or close. Mix Windows and per-app audio, tap icons to mute, choose speakers/headphones and view CPU, RAM, network and supported GPU/temperature readings. | Installed Windows apps. Some readings need compatible sensors. |
 | [Discord](guides/controls.md#discord) | Toggle mute and deafen without bringing Discord forward. See status when Windows can read it. | Discord desktop and two global shortcuts. |
-| [Spotify](guides/controls.md#spotify) | Play, pause, skip, shuffle, repeat and browse available playlists and albums. Open the full-width landscape player. | Spotify desktop. Exposed media controls vary by player. |
+| [Music](guides/controls.md#music-and-vinyl) | Normal and Vinyl players for Spotify, Apple Music and YouTube Music. | Windows media controls vary by player. Library browsing needs Spotify desktop. |
 | [ETS2 and ATS](guides/controls.md#euro-truck-simulator-2) | Display your GPS crop and use 47 driving, cabin and camera controls. Read eight indicators, including switches operated with the wheel. | An installed, focused ETS2 or ATS game. Steam for the start buttons. Optional SCS plugin supplies live indicators; GPS capture is independent. |
 | [Minecraft Java](guides/controls.md#minecraft-java) | Use 25 Litematica actions, including Easy Place, Auto Pick, layers, schematics and rendering. | Minecraft Java (not Bedrock), compatible Litematica and MaLiLib. Optional Fabric mod supplies live indicators. |
 | [Appearance](guides/controls.md#appearance) | Tap the cat to rename your deck, switch themes or choose album colors or one of eight fixed accents. | Settings sync across paired browsers. |
@@ -73,7 +79,7 @@ The Windows release includes both optional game integrations. GitHub’s source 
 <tr><td><img alt="PawDeck theme and name settings" src="docs/assets/settings.png"><br><b>Appearance</b></td><td><img alt="PawDeck in light mode" src="docs/assets/light.png"><br><b>Light mode</b></td></tr>
 </table>
 
-The gallery includes the new 2.0 device manager and editor alongside 1.2 dashboard examples and videos with simulated data (sample music artwork, apps, readings and GPS route). They demonstrate the interface, not live Windows/game telemetry. [View the full gallery and watch the demos](https://milktimo6.github.io/PawDeck/#demos).
+The gallery includes 2.1 Vinyl and Settings, the 2.0 device manager and editor alongside 1.2 dashboard examples and videos with simulated data (sample music artwork, apps, readings and GPS route). They demonstrate the interface, not live Windows/game telemetry. [View the full gallery and watch the demos](https://milktimo6.github.io/PawDeck/#demos).
 
 - [Desktop controls demo](https://milktimo6.github.io/PawDeck/assets/demo-home.mp4) · [Game panels demo](https://milktimo6.github.io/PawDeck/assets/demo-games.mp4)
 

@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 
 import psutil
 import start_menu
+import sources
 from jobs import Worker
 from access import sensor_url
 from launchers import defaults
@@ -32,6 +33,9 @@ APP_NAMES = {"spotify": "Spotify", "chrome": "Chrome", "msedge": "Edge", "firefo
 
 def pretty(app):
     """Map Windows media session IDs to display names."""
+    player = sources.provider(app)
+    if player:
+        return sources.PLAYERS[player]
     key = re.sub(r"\.exe$", "", app.split("!")[-1], flags=re.I)
     low = key.lower()
     for k, name in APP_NAMES.items():
@@ -159,28 +163,25 @@ class Backend:
             logging.getLogger("deck").warning("[startup] unavailable components: %s", "; ".join(errors))
 
 
-    def _session(self, spotify=False):
-        """Prefer an active player, then use the configured source as a tie breaker."""
+    def _session(self, preferred=False):
         if self._media_api is None:
             return None
         if self._manager is None:
             self._manager = self._media_api.GlobalSystemMediaTransportControlsSessionManager.request_async().get()
-        prefer = str(self.config.get("prefer_player", "")).lower()
+        player = self.config.get("prefer_player", "spotify")
         playing = self._media_api.GlobalSystemMediaTransportControlsSessionPlaybackStatus.PLAYING
-
+        sessions = list(self._manager.get_sessions())
+        matches = sources.match_sessions(sessions, player, self.config.get("webSession"), named_web_player)
         def rank(s):
             info = s.get_playback_info()
-            is_playing = info is not None and info.playback_status == playing
-            return (is_playing, bool(prefer) and prefer in s.source_app_user_model_id.lower())
-        sessions = self._manager.get_sessions()
-        if spotify:
-            sessions = (s for s in sessions if pretty(s.source_app_user_model_id)=="Spotify")
-        return max(sessions, key=rank, default=None)
+            return (info is not None and info.playback_status == playing, s in matches)
+        strict = preferred or self.config.get("homeMedia") == "preferred"
+        return max(matches if strict else sessions, key=rank, default=None)
 
-    def media(self, spotify=False):
-        return self._run(self._read_media, spotify,key=("media",spotify))
+    def media(self, preferred=False):
+        return self._run(self._read_media, preferred, key=("media", preferred))
 
-    def spotify(self):
+    def preferred(self):
         return self.media(True)
 
     @staticmethod
@@ -197,9 +198,9 @@ class Backend:
             pass
         return modes
 
-    def _set_mode(self, name, request, spotify=False):
+    def _set_mode(self, name, request, preferred=False):
         from winrt.windows.media import MediaPlaybackAutoRepeatMode as Repeat
-        s=self._session(spotify)
+        s=self._session(preferred)
         if not s or not isinstance(request,dict) or pretty(s.source_app_user_model_id)!=request.get("app"):
             raise RuntimeError("The player changed. Try again.")
         current=self._modes(s.get_playback_info()).get(name)
@@ -221,8 +222,8 @@ class Backend:
             if self._modes(s.get_playback_info()).get(name)==dest: return
         return "The player did not confirm the change."
 
-    def _read_media(self, spotify=False):
-        s = self._session(spotify)
+    def _read_media(self, preferred=False):
+        s = self._session(preferred)
         if s is None:
             return {"status": "closed"}
         props = s.try_get_media_properties_async().get()
@@ -240,21 +241,25 @@ class Backend:
                 pos += max(0, int((datetime.now(timezone.utc) - tl.last_updated_time).total_seconds() * 1000))
                 pos = min(pos, dur)
         app = pretty(s.source_app_user_model_id)
-        if app == "Spotify":
-            if not hasattr(self, "_spotify_art"):
-                self._spotify_art = Artwork(self._streams)
-            album = self._spotify_art
+        if preferred:
+            if not hasattr(self, "_player_art"):
+                self._player_art = Artwork(self._streams)
+            album = self._player_art
         else:
             if not hasattr(self, "_other_art"):
                 self._other_art = Artwork(self._streams)
             album = self._other_art
         album._update_art(props)
-        return {"status": "playing" if playing else "paused", "app": pretty(s.source_app_user_model_id),
+        controls = getattr(info, "controls", None)
+        return {"next": getattr(controls, "is_next_enabled", True),
+                "previous": getattr(controls, "is_previous_enabled", True),
+                "status": "playing" if playing else "paused", "app": app, "preferred": preferred or
+                sources.provider(s.source_app_user_model_id) == self.config.get("prefer_player", "spotify"),
                 "title": props.title, "artist": props.artist, "album": props.album_title,
                 "art_key": album._art_key, "pos": pos, "dur": dur, **self._modes(info)}
 
     def art(self,key):
-        for attr in ("_spotify_art", "_other_art"):
+        for attr in ("_player_art", "_other_art"):
             current=getattr(getattr(self,attr,None),"_art",None)
             if current and current[0]==key: return current[1]
 
@@ -409,7 +414,7 @@ class Backend:
 
     def rest(self):
         # Drop artwork and return inactive physical pages once per idle period.
-        for attr in ("_spotify_art", "_other_art"):
+        for attr in ("_player_art", "_other_art"):
             if hasattr(self,attr): delattr(self,attr)
         self._net = None
         import gc
@@ -468,10 +473,11 @@ class Backend:
         if name=="truck":
             import ets2
             return ets2.command(str(value))
-        spotify=name in ("sp_shuffle","sp_repeat","sp_playpause","sp_next","sp_previous")
-        if spotify: name=name[3:]
+        preferred = name.startswith("player_") and name[7:] in ("shuffle","repeat","playpause","next","previous")
+        if preferred:
+            name = name[7:]
         if name in ("shuffle","repeat"):
-            return self._run(self._set_mode,name,value,spotify)
+            return self._run(self._set_mode,name,value,preferred)
         if name in ("minimize_app","close_app"):
             return window_action(name,str(value))
         if name=='launch':
@@ -492,7 +498,7 @@ class Backend:
         if name in ('dc_mute','dc_deaf'):
             return change_voice(name[3:])
         if name in ("playpause", "next", "previous"):
-            return self._run(self._transport, name, spotify)
+            return self._run(self._transport, name, preferred, value)
         if name == "volume":
             level = max(0, min(100, int(value))) / 100
             self._run(lambda: self._output().SetMasterVolumeLevelScalar(level, None))
@@ -506,16 +512,16 @@ class Backend:
         else:
             raise KeyError(name)
 
-    def _transport(self, name, spotify=False):
-        s = self._session(spotify)
+    def _transport(self, name, preferred=False, expected=None):
+        s = self._session(preferred)
         if s is None:
             if name != "playpause":
                 raise RuntimeError("Nothing playing")
-            try:
-                os.startfile("spotify:")
-            except OSError:
-                raise RuntimeError("Spotify is not installed")
-            return "Opening Spotify"
+            if expected:
+                raise RuntimeError("The player changed. Try again.")
+            return sources.catalog.music(self.config.get("prefer_player", "spotify"))
+        if expected and expected != pretty(s.source_app_user_model_id):
+            raise RuntimeError("The player changed. Try again.")
         call = {"playpause": s.try_toggle_play_pause_async, "next": s.try_skip_next_async,
                 "previous": s.try_skip_previous_async}[name]
         if not call().get():
@@ -541,6 +547,31 @@ def tile(key, name=None):
 
 def app_name(key):
     return chosen[key]["name"] if key in chosen else key
+
+def named_web_player(session, player):
+    """Match the track and service in a browser window without sending titles to the tablet."""
+    props = session.try_get_media_properties_async().get()
+    if not props or not props.title:
+        return False
+    source = pretty(session.source_app_user_model_id).casefold()
+    service = sources.PLAYERS[player].casefold()
+    track = props.title.casefold()
+    found = []
+
+    @ctypes.WINFUNCTYPE(W.BOOL, P, P)
+    def visit(hwnd, _):
+        if U.IsWindowVisible(P(hwnd)):
+            title = ctypes.create_unicode_buffer(512)
+            U.GetWindowTextW(P(hwnd), title, 512)
+            text = title.value.casefold()
+            if service in text and track in text and pretty(app_at(hwnd) or "").casefold() == source:
+                found.append(True)
+                return False
+        return True
+
+    U.EnumWindows(visit, 0)
+    return bool(found)
+
 
 def app_target(key):
     if key not in chosen: return locate(key)

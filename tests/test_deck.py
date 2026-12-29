@@ -177,8 +177,10 @@ class DeckTests(unittest.TestCase):
             server=sandbox(Path(tmp))
             try:
                 wanted=dict(name='Studio',theme='light',accentMode='fixed',color='#b7a3ff')
-                self.assertEqual(server.customize(wanted),wanted)
-                for key,val in [('theme','bad'),('name','  '),('color','url(x)'),('accentMode','invalid')]:
+                self.assertEqual(server.customize(wanted),{**server.sources.DEFAULTS,**wanted})
+                for key,val in [('theme','bad'),('name','  '),('color','url(x)'),('accentMode','invalid'),
+                                ('musicStyle','3d'),('prefer_player','file:address'),('truckGame','unknown'),
+                                ('webSession','any'),('mcLauncher','path.exe'),('homeMedia','random')]:
                     with self.assertRaises(ValueError):
                         server.customize({**wanted,key:val})
                 saved=json.loads(server.CONFIG_FILE.read_bytes())

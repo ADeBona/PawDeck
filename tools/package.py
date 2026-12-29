@@ -6,7 +6,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
     "VERSION","LICENSE","SECURITY.md","CHANGELOG.md","CONTRIBUTING.md",
-    "app/language.py","app/web/it.json","app/access.py","app/transport.py","app/jobs.py","app/web/devices.html","app/web/local.html","app/web/request.js",
+    "app/web/room.png","app/sources.py","app/language.py","app/web/it.json","app/access.py","app/transport.py","app/jobs.py","app/web/devices.html","app/web/local.html","app/web/request.js",
     "tools/build_integrations.ps1", "README.md", "requirements.txt",
     "Start-PawDeck.bat", "Enable-Startup.bat", "Show-PIN.bat", "Edit-Buttons.bat",
     "app/server.py", "app/windows_controls.py", "app/windows_icons.py",
@@ -24,7 +24,7 @@ FILES = (
     "tools/icons.py", "tools/package.py",
     *sorted(f"tests/{path.name}" for path in (ROOT / "tests").glob("test_*.py")),
     "docs/index.html", "docs/site.css", "docs/site.js",
-    "docs/assets/home.png", "docs/assets/truck.png", "docs/assets/music.png",
+    "docs/assets/home.png", "docs/assets/truck.png", "docs/assets/music.png", "docs/assets/vinyl.png",
     "docs/assets/light.png", "docs/assets/minecraft.png", "docs/assets/settings.png",
     "docs/assets/mark.png", "docs/assets/apps.png", "docs/assets/output.png",
     "docs/assets/buttons.png", "docs/assets/ats.png", "docs/assets/editor.png", "docs/assets/devices.png",

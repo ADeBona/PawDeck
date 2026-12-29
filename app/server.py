@@ -2,6 +2,7 @@
 """PawDeck LAN server for Windows."""
 import hashlib
 import access
+import sources
 from access import save as save_json
 import transport
 from language import Language
@@ -44,7 +45,7 @@ DEFAULT_CONFIG = {
     "name": "PawDeck",
     "language": "en",
     "theme": "dark", "accentMode": "cover", "color": "#8eefca",
-    "prefer_player": "spotify",
+    **sources.DEFAULTS,
     "sensors_url": "http://127.0.0.1:8085/data.json",
     "hot": {"cpu": 85, "gpu": 83},
 }
@@ -74,7 +75,7 @@ custom.FILE = CONFIG_FILE.with_name("buttons.json")
 
 lock = threading.Lock()
 state = {"media": {"status": "closed"}, "media_at": 0.0, "volume": None, "mixer": [], "stats": []}
-last_seen = spotify_seen = 0.0
+last_seen = player_seen = 0.0
 wake = threading.Event()
 _last_error = {}
 
@@ -103,18 +104,21 @@ def media_loop():
     while True:
         if active():
             idle=False
+            selection = tuple(config[k] for k in ("prefer_player","webSession","homeMedia"))
             media = guarded(backend.media, {"status": "idle"})
             at = time.time()
-            spotify = media if media.get("app")=="Spotify" else (
-                guarded(backend.spotify, {"status":"closed"}) if at-spotify_seen<5 else {"status":"closed"})
+            preferred = media if media.get("preferred") or config["homeMedia"]=="preferred" else (
+                guarded(backend.preferred, {"status":"closed"}) if at-player_seen<5 else {"status":"closed"})
             volume, mixer = guarded(backend.volume), guarded(backend.mixer, [])
             ctx = guarded(backend.context)
             with lock:
-                state.update(spotify=spotify, media=media, media_at=at, volume=volume, mixer=mixer, ctx=ctx)
+                if selection == tuple(config[k] for k in ("prefer_player","webSession","homeMedia")):
+                    state.update(preferred=preferred, media=media, media_at=at)
+                state.update(volume=volume, mixer=mixer, ctx=ctx)
         elif not idle:
             idle=True
             with lock:
-                state.update(media={"status":"closed"},spotify={"status":"closed"})
+                state.update(media={"status":"closed"},preferred={"status":"closed"})
             guarded(backend.rest)
         wake.wait(0.85 if active() else 5)
         wake.clear()
@@ -131,7 +135,7 @@ def stats_loop():
 
 PALETTE = ("#8eefca","#83c5ff","#b7a3ff","#ff9ec7","#ff968c","#ffbf69","#ffe589","#adf184")
 def appearance():
-    return {k:config[k] for k in ("name","theme","accentMode","color")}
+    return {k:config[k] for k in ("name","theme","accentMode","color",*sources.OPTIONS)}
 
 def customize(body):
     name=body.get("name")
@@ -141,6 +145,14 @@ def customize(body):
         raise ValueError()
     with lock:
         candidate={**config,'name':name.strip(),'theme':body['theme'],'accentMode':body['accentMode'],'color':body['color']}
+        for key, choices in sources.OPTIONS.items():
+            value = body.get(key, config[key])
+            if value not in choices:
+                raise ValueError()
+            candidate[key] = value
+        if any(config[k] != candidate[k] for k in ("prefer_player", "webSession", "homeMedia")):
+            state.update(preferred={"status":"closed"}, media={"status":"closed"})
+            wake.set()
         save_json(CONFIG_FILE,candidate)
         config.update(candidate)
         return appearance()
@@ -157,6 +169,15 @@ def choose_apps(ids):
     return {"row": [app["id"] for app in backend.row]}
 
 
+def catalog_loop():
+    while True:
+        if active():
+            guarded(sources.catalog.scan)
+            time.sleep(60)
+        else:
+            time.sleep(2)
+
+
 def game_loop():
     while True:
         if active():
@@ -168,16 +189,17 @@ def game_loop():
         time.sleep(.8 if active() else 1.5)
 
 
-def snapshot(spotify_only=False):
+def snapshot(player_only=False):
     with lock:
-        media = dict(state.get("spotify",{"status":"closed"}) if spotify_only else state["media"])
+        media = dict(state.get("preferred",{"status":"closed"}) if player_only else state["media"])
         if media["status"] == "playing":
             media["pos"] = media["pos"] + int((time.time() - state["media_at"]) * 1000)
             if media["dur"]:
                 media["pos"] = min(media["dur"], media["pos"])
         key = media.pop("art_key", "")
         media["art"] = "/art?k=" + urllib.parse.quote(key, safe="") if key else ""
-        return {"appearance":appearance(),"buttons": state.get("buttons",""),"minecraft": state.get("minecraft"), "ets2": state.get("ets2"), "ctx": state.get("ctx"), "media": media, "volume": state["volume"], "mixer": state["mixer"], "name": config["name"],
+        return {"launchers": sources.catalog.public() if sources.catalog.scanned else None,
+                "appearance":appearance(),"buttons": state.get("buttons",""),"minecraft": state.get("minecraft"), "ets2": state.get("ets2"), "ctx": state.get("ctx"), "media": media, "volume": state["volume"], "mixer": state["mixer"], "name": config["name"],
                 "stats": state["stats"]}
 
 
@@ -294,7 +316,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(503,{"error":"Service unavailable."})
 
     def get_page(self):
-        global last_seen, spotify_seen
+        global last_seen, player_seen
         if not self.trusted():
             return self.send(403, {"error": "Access denied"})
         url = urllib.parse.urlparse(self.path)
@@ -328,12 +350,14 @@ class Handler(BaseHTTPRequestHandler):
                 if q.get("v") != page_version():
                     return self.send(401, {"error": "Reload required"})
                 was_active, last_seen = active(), time.time()
-                spotify_only=q.get("player")=="spotify"
-                start_player=spotify_only and last_seen-spotify_seen>=5
-                if spotify_only: spotify_seen=last_seen
+                player_only=q.get("player") in ("preferred","spotify")
+                start_player=player_only and last_seen-player_seen>=5
+                if player_only: player_seen=last_seen
                 if not was_active or start_player:
                     wake.set()
-                return self.send(200,dict(snapshot(spotify_only),access=user))
+                return self.send(200,dict(snapshot(player_only),access=user))
+            if url.path == "/room.png":
+                return self.send(200, (WEB/"room.png").read_bytes(), "image/png", cache="private, max-age=604800")
             if url.path == "/api/buttons":
                 return self.send(200, {"buttons": custom.public()})
             if url.path == "/api/editor" and self.admin():
@@ -496,7 +520,11 @@ class Handler(BaseHTTPRequestHandler):
     def action(self, body):
         """Execute only actions supported by the backend."""
         try:
-            if body.get("id")=="litematica":
+            if body.get("id") == "open_launcher":
+                note = sources.catalog.open(config["mcLauncher"])
+            elif body.get("id") == "open_player":
+                note = sources.catalog.music(config["prefer_player"])
+            elif body.get("id")=="litematica":
                 note = minecraft.command(str(body.get("value", "")))
             elif body.get("id") == "button":
                 note = custom.press(str(body.get("value", "")))
@@ -593,7 +621,7 @@ def main():
     except OSError:
         log.error("Port %s is already in use. Check if PawDeck is already running.", PORT)
         return 1
-    for target in (media_loop, stats_loop, game_loop, lan_loop):
+    for target in (media_loop, stats_loop, game_loop, catalog_loop, lan_loop):
         threading.Thread(target=target, daemon=True).start()
     try:
         local.serve_forever()

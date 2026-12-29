@@ -9,6 +9,7 @@ import os
 import re
 import threading
 import time
+import sys
 import winreg
 from jobs import Worker
 from ctypes import wintypes as W
@@ -86,6 +87,8 @@ def describe(name, app_id, target="", arguments="", package=""):
 
 
 def _with_com(job, *args):
+    # comtypes initializes the importing thread on its first import.
+    sys.coinit_flags = 0
     import comtypes
     comtypes.CoInitializeEx(0)
     try:

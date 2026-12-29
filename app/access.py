@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import secrets
 import tempfile
+import sources
 import threading
 import time
 from urllib.parse import urlsplit
@@ -69,10 +70,12 @@ def settings(path, defaults):
     for key, choices in (("accentMode", ("cover","fixed")), ("theme", ("dark","light"))):
         if source.get(key) in choices:
             out[key] = source[key]
-    for key in ("name", "prefer_player"):
-        value = source.get(key)
-        if isinstance(value, str) and value.strip() and len(value)<=24 and value.isprintable():
-            out[key] = value.strip()
+    for key, choices in sources.OPTIONS.items():
+        if source.get(key) in choices:
+            out[key] = source[key]
+    value = source.get("name")
+    if isinstance(value, str) and value.strip() and len(value)<=24 and value.isprintable():
+        out["name"] = value.strip()
     if source.get("language") in ("en","it"):
         out["language"]=source["language"]
     legacy=source.get("legacy_bridge")

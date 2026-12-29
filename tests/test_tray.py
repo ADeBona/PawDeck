@@ -40,6 +40,14 @@ class TrayTests(unittest.TestCase):
             actions['Pair a tablet']()
             browser.assert_called_once_with('http://127.0.0.1:8787/local#ticket')
             self.assertEqual('Edit your buttons' in actions,(APP/'web'/'buttons.html').is_file())
+            browser.reset_mock()
+            server.translate = lambda message: message
+            with patch.object(tray.user, "MessageBoxW", return_value=7) as prompt:
+                icon.handle(icon.window, tray.PAIR_REQUEST, 0, 0)
+                browser.assert_not_called()
+                prompt.return_value = 6
+                icon.handle(icon.window, tray.PAIR_REQUEST, 0, 0)
+                browser.assert_called_once_with('http://127.0.0.1:8787/local#ticket')
             actions['Quit PawDeck']()
             post.assert_called_once_with(icon.window,tray.CLOSE,0,0)
             self.assertEqual(icon.handle(icon.window,tray.CLOSE,0,0),0)

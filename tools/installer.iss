@@ -30,6 +30,7 @@ Source: "..\outputs\app\PawDeck\*"; DestDir: "{app}"; Flags: recursesubdirs igno
 Name: signin; Description: "Start PawDeck when I sign in"; Flags: unchecked
 
 [Icons]
+Name: "{autoprograms}\PawDeck - Pair a tablet"; Filename: "{app}\PawDeck.exe"; Parameters: "--pair"
 Name: "{autoprograms}\PawDeck"; Filename: "{app}\PawDeck.exe"
 
 [Registry]

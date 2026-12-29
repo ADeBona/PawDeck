@@ -3,12 +3,13 @@
 const $ = selector => document.querySelector(selector);
 const screens = {
   home: [$('#preview').alt, $('#caption').textContent],
+  vinyl: ['Vinyl mode with sample cover art on the wooden stand and spinning record label', 'Tap the record to pause or play. The arm follows the track from the outer groove toward the label.'],
   music: ['PawDeck landscape player with sample artwork', 'Expand the Spotify player and tap the artwork to open your library.'],
   truck: ['Euro Truck Simulator 2 controls, sample indicators and GPS route', 'The GPS view mirrors a crop of the visible map; the optional telemetry plugin supplies switch feedback.'],
   ats: ['American Truck Simulator controls and example GPS route', 'The same 47 truck commands and independent saved GPS crop are available in American Truck Simulator.'],
   minecraft: ['PawDeck Litematica panel with Easy Place and Auto Pick enabled', 'Switch layers, manage schematics and see Easy Place and Auto Pick status.'],
   light: ['PawDeck Home in light mode with lavender accents', 'Try a lighter dashboard with a fixed lavender accent.'],
-  settings: ['PawDeck appearance dialog with theme and color settings', 'Tap the cat to change the panel name, theme or color source.'],
+  settings: ['PawDeck appearance dialog with theme and color settings', 'Tap the cat to choose a music service, player style, truck simulator and installed Minecraft launcher.'],
   apps: ['Choose apps from an example Windows Start menu', 'Select up to eight installed apps, reorder the row, and save it from your tablet.'],
   output: ['Windows audio output picker with example devices', 'Switch the default Windows output without leaving your game.'],
   buttons: ['PawDeck custom buttons with sample command tiles', 'Create up to 20 buttons in the PC editor. Enable macros on the devices that should run them.'],

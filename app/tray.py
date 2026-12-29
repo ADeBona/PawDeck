@@ -53,6 +53,10 @@ extract = prototype(shell.ExtractIconExW, W.UINT, W.LPCWSTR, ctypes.c_int, W.LPV
 create_mutex = prototype(kernel.CreateMutexW, W.HANDLE, W.LPVOID, W.BOOL, W.LPCWSTR)
 
 
+PAIR_REQUEST = user.RegisterWindowMessageW("PawDeck.RequestPairing")
+find_window = prototype(user.FindWindowW, W.HWND, W.LPCWSTR, W.LPCWSTR)
+
+
 def alert(text):
     user.MessageBoxW(None, text, NAME, 0x30)
 
@@ -121,6 +125,17 @@ class Tray:
                 alert(str(e))
 
     def handle(self, window, message, first, second):
+        if PAIR_REQUEST and message == PAIR_REQUEST:
+            # A local message may request a prompt, never issue a pairing ticket itself.
+            if not getattr(self, "confirming", False):
+                self.confirming = True
+                try:
+                    question = self.server.translate("Show a new pairing PIN in your browser?")
+                    if user.MessageBoxW(None, question, NAME, 0x24 | 0x100 | 0x10000) == 6:
+                        self.open("/connect")
+                finally:
+                    self.confirming = False
+            return 0
         if message == CLICK and second in (LEFT_UP, RIGHT_UP):
             self.menu()
             return 0
@@ -142,7 +157,12 @@ class Tray:
 def main():
     mutex = create_mutex(None, False, NAME)  # The installer looks for it too.
     already = ctypes.get_last_error() == 183
+    pairing = "--pair" in sys.argv and PAIR_REQUEST
     if already:
+        if pairing:
+            window = find_window(NAME, NAME)
+            if window and post(window, PAIR_REQUEST, 0, 0):
+                return 0
         alert("PawDeck is already running. Use the icon next to the clock.")
         return 0
     try:
@@ -163,7 +183,9 @@ def main():
             post(tray.window, CLOSE, 0, 0)
 
     threading.Thread(target=serve, daemon=True).start()
-    if server.first_start:
+    if pairing:
+        post(tray.window, PAIR_REQUEST, 0, 0)
+    elif server.first_start:
         def welcome():
             import time
             for _ in range(30):

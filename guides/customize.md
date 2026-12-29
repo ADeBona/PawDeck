@@ -133,5 +133,5 @@ The [Windows workflow](../.github/workflows/app.yml) runs `tools/build_integrati
 
 ```powershell
 .venv\Scripts\python.exe -m pip install pyinstaller pillow
-.venv\Scripts\python.exe tools\build_app.py 2.0.0
+.venv\Scripts\python.exe tools\build_app.py 2.1.0
 ```
