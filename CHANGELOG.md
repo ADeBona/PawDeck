@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The selected truck game is readable again in the Games menu of the dark theme.
+
 ## 2.1.0 · 2026-12-29
 
 - Added Normal and Vinyl full-screen styles. The sleeve and label use the current artwork. The tonearm follows playback and seeking when timing is available.
