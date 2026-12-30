@@ -5,7 +5,7 @@ import access
 import sources
 from access import save as save_json
 import transport
-from language import Language
+from language import LANGUAGES, Language, windows_language
 import socket
 import ssl
 import re
@@ -61,7 +61,7 @@ if sys.stdout is not None:
 
 
 first_start = not CONFIG_FILE.exists()
-config = access.settings(CONFIG_FILE, DEFAULT_CONFIG)
+config = access.settings(CONFIG_FILE, {**DEFAULT_CONFIG, "language": windows_language()} if first_start else DEFAULT_CONFIG)
 PORT = config["port"]
 if config.get("legacy_bridge"):
     ets2.LEGACY_BRIDGE = config["legacy_bridge"]
@@ -136,7 +136,7 @@ def stats_loop():
 
 PALETTE = ("#8eefca","#83c5ff","#b7a3ff","#ff9ec7","#ff968c","#ffbf69","#ffe589","#adf184")
 def appearance():
-    return {k:config[k] for k in ("name","theme","accentMode","color",*sources.OPTIONS)}
+    return {k:config[k] for k in ("name","theme","accentMode","color","language",*sources.OPTIONS)}
 
 def customize(body):
     name=body.get("name")
@@ -144,8 +144,12 @@ def customize(body):
         raise ValueError()
     if body.get('theme') not in ('dark','light') or body.get('accentMode') not in ('cover','fixed') or body.get('color') not in PALETTE:
         raise ValueError()
+    global translate
+    language=body.get("language",config["language"])
+    if language not in LANGUAGES:
+        raise ValueError()
     with lock:
-        candidate={**config,'name':name.strip(),'theme':body['theme'],'accentMode':body['accentMode'],'color':body['color']}
+        candidate={**config,'language':language,'name':name.strip(),'theme':body['theme'],'accentMode':body['accentMode'],'color':body['color']}
         for key, choices in sources.OPTIONS.items():
             value = body.get(key, config[key])
             if value not in choices:
@@ -156,6 +160,9 @@ def customize(body):
             wake.set()
         save_json(CONFIG_FILE,candidate)
         config.update(candidate)
+        if translate.code != language:
+            translate = Language(WEB,language)  # The new page version makes every tablet reload.
+            page_version.stamps = None
         return appearance()
 
 
@@ -201,7 +208,15 @@ def snapshot(player_only=False):
         media["art"] = "/art?k=" + urllib.parse.quote(key, safe="") if key else ""
         return {"launchers": sources.catalog.public() if sources.catalog.scanned else None,
                 "appearance":appearance(),"buttons": state.get("buttons",""),"minecraft": state.get("minecraft"), "ets2": state.get("ets2"), "ctx": state.get("ctx"), "media": media, "volume": state["volume"], "mixer": state["mixer"], "name": config["name"],
-                "stats": state["stats"]}
+                "stats": [localized(item) for item in state["stats"]]}
+
+
+def localized(item):
+    """Translate the texts of a reading, such as "Network" and "of 16 GB"."""
+    note = item.get("note","")
+    if note.startswith("of "):
+        note = translate("of ")+note[3:]
+    return {**item,"label":translate(item["label"]),**({"note":note} if note else {})}
 
 
 allowed_hosts = {f"localhost:{PORT}", f"127.0.0.1:{PORT}"}

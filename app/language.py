@@ -5,6 +5,16 @@ from pathlib import Path
 import re
 
 
+LANGUAGES = {"en": 0x09, "it": 0x10}  # The primary language that Windows reports for each one.
+
+
+def windows_language():
+    """Return the display language of Windows if PawDeck speaks it."""
+    import ctypes
+    found = ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3ff
+    return next((code for code, number in LANGUAGES.items() if number == found), "en")
+
+
 class Language:
     def __init__(self, path, code):
         self.root = Path(path)
@@ -16,6 +26,10 @@ class Language:
             self.tokens = re.compile(r"""(['"])(""" + words + r""")\1|(?<=>)([ \t]*)(""" + words + r""")([ \t]*)(?=<)""")
 
     def __call__(self, text):
+        if text not in self.labels:
+            subject, colon, reason = text.partition(": ")  # An error can start with the name of a button.
+            if reason in self.labels:
+                return subject+colon+self.labels[reason]
         return self.labels.get(text,text)
 
     def replace(self, match):

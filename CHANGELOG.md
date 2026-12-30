@@ -6,6 +6,7 @@
 - Buttons whose file, folder or disk is missing stay on the tablet and in the editor. Before, the next save deleted them. Buttons from 1.x that need a review also appear in the editor.
 - The panel name is no longer cut when the date is long. On narrow screens the dashboard no longer runs past the right edge with Apple Music or YouTube Music.
 - An address typed without `https://` now opens the encrypted page. Before, the browser showed a connection error.
+- Choose the language from the tablet. A new installation follows the language of Windows. More Italian texts, including the readings and the button errors.
 
 ## 2.1.0 · 2026-12-29
 

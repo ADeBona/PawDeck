@@ -10,6 +10,7 @@ import re
 import secrets
 import tempfile
 import sources
+from language import LANGUAGES
 import threading
 import time
 from urllib.parse import urlsplit
@@ -76,7 +77,7 @@ def settings(path, defaults):
     value = source.get("name")
     if isinstance(value, str) and value.strip() and len(value)<=24 and value.isprintable():
         out["name"] = value.strip()
-    if source.get("language") in ("en","it"):
+    if source.get("language") in LANGUAGES:
         out["language"]=source["language"]
     legacy=source.get("legacy_bridge")
     if isinstance(legacy,str) and re.fullmatch(r"[a-zA-Z0-9_]{2,32}",legacy):

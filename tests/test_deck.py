@@ -176,10 +176,10 @@ class DeckTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             server=sandbox(Path(tmp))
             try:
-                wanted=dict(name='Studio',theme='light',accentMode='fixed',color='#b7a3ff')
+                wanted=dict(name='Studio',theme='light',accentMode='fixed',color='#b7a3ff',language='en')
                 self.assertEqual(server.customize(wanted),{**server.sources.DEFAULTS,**wanted})
                 for key,val in [('theme','bad'),('name','  '),('color','url(x)'),('accentMode','invalid'),
-                                ('musicStyle','3d'),('prefer_player','file:address'),('truckGame','unknown'),
+                                ('language','xx'),('musicStyle','3d'),('prefer_player','file:address'),('truckGame','unknown'),
                                 ('webSession','any'),('mcLauncher','path.exe'),('homeMedia','random')]:
                     with self.assertRaises(ValueError):
                         server.customize({**wanted,key:val})
@@ -281,6 +281,29 @@ class DeckTests(unittest.TestCase):
                     server.log.removeHandler(server._file)
                     server._file.close()
 
+
+    def test_language_changes_without_a_restart(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work=Path(tmp)
+            shutil.copytree(APP/'web',work/'web')
+            server=sandbox(work)
+            try:
+                server.config['language']='en'
+                server.translate=server.Language(server.WEB,'en')
+                body={'name':'Desk','theme':'dark','accentMode':'cover','color':server.PALETTE[0]}
+                version=server.page_version()
+                self.assertEqual(server.customize(body)['language'],'en')
+                self.assertEqual(server.page_version(),version)
+                self.assertEqual(server.customize({**body,'language':'it'})['language'],'it')
+                self.assertNotEqual(server.page_version(),version)
+                self.assertEqual(json.loads(server.CONFIG_FILE.read_bytes())['language'],'it')
+                self.assertEqual(server.localized({'id':'ram','label':'RAM','note':'of 16 GB'}),{'id':'ram','label':'RAM','note':'di 16 GB'})
+                self.assertEqual(server.localized({'id':'net','label':'Network'})['label'],'Rete')
+                self.assertEqual(server.translate('Site: The local target is unavailable.'),'Site: Destinazione locale non disponibile.')
+                with self.assertRaises(ValueError):server.customize({**body,'language':'xx'})
+            finally:
+                server.log.removeHandler(server._file)
+                server._file.close()
 
     def test_signals(self):
         with tempfile.TemporaryDirectory() as tmp:

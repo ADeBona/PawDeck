@@ -270,7 +270,7 @@ function syncLaunchers(list){
  if(key&&key!=='auto'&&!(list||[]).some(function(a){return a.id===key;}))menu.add(new Option(key+' · '+'Unavailable',key));
  menu.value=key;
 }
-var selectors={playerChoice:'prefer_player',truckChoice:'truckGame',mcChoice:'mcLauncher',webChoice:'webSession',homeChoice:'homeMedia'};
+var selectors={languageChoice:'language',playerChoice:'prefer_player',truckChoice:'truckGame',mcChoice:'mcLauncher',webChoice:'webSession',homeChoice:'homeMedia'};
 Object.keys(selectors).forEach(function(id){
  $(id).onchange=function(){
   if(!draft)return;

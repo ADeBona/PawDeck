@@ -426,7 +426,7 @@ dialog,.overlay{position:fixed;inset:0;top:0;left:0;bottom:0;right:0;background:
 #saveRow{border-top:1px solid var(--line);padding-top:1.4rem;justify-content:flex-end}
 #saveRow button{min-width:11rem}
 #savePref{margin-left:1rem}
-#rowPref{margin-bottom:1.65rem}
+#rowPref{margin:1.2rem 0 1.65rem}
 #rowPref h3{margin:0}
 #picker .sheet{width:72rem;height:94%;display:flex;flex-direction:column;padding:1.6rem 1.8rem}
 #pickCount{margin-left:1rem;padding:.38rem .95rem;border-radius:4rem;font-size:1.12rem;background:var(--key);color:var(--soft)}
