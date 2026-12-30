@@ -372,8 +372,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not was_active or start_player:
                     wake.set()
                 return self.send(200,dict(snapshot(player_only),access=user))
-            if url.path == "/room.png":
-                return self.send(200, (WEB/"room.png").read_bytes(), "image/png", cache="private, max-age=604800")
+            if url.path == "/room.jpg":
+                return self.send(200, (WEB/"room.jpg").read_bytes(), "image/jpeg", cache="private, max-age=604800")
             if url.path == "/api/buttons":
                 return self.send(200, {"buttons": custom.public()})
             if url.path == "/api/editor" and self.admin():

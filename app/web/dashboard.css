@@ -556,7 +556,7 @@ button[aria-busy=true]{opacity:.64;pointer-events:none}
 
 /* The listening room. Geometry is relative to the width of the turntable.
    The record spins below a stationary reflection. Only the arm pivots. */
-#home.music.vinyl{background:#a87850 url('/room.png') center/100% 89% no-repeat;background-position:top;color:#fff}
+#home.music.vinyl{background:#a87850 url('/room.jpg') center/100% 89% no-repeat;background-position:top;color:#fff}
 #home.music.vinyl:before{opacity:1;background:linear-gradient(180deg,#29160732,transparent 28%,transparent 62%,#21120660 78%,#17120e 84%)}
 .vinyl #musicBar{top:3.1vh;z-index:2;pointer-events:none}
 .vinyl #musicBar button,.vinyl #musicSource{color:#fff9ed;background:#20180fbd;border:1px solid #fff3;box-shadow:0 .3em 1em #37200621;pointer-events:auto}
