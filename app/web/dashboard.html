@@ -20,8 +20,7 @@
  <button id="goHome" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10H15v-7H9v7H3z"/></svg>Home</button>
  <div id="gameSwitcher">
   <button id="goGames" aria-expanded="false" aria-controls="gameMenu" aria-pressed="false">
-   <svg viewBox="0 0 24 24"><path d="M7 5h10q3 0 4 5l1 7c.5 3-2.5 3.5-4 2l-3-3H9l-3 3c-1.5 1.5-4.5 1-4-2l1-7q1-5 4-5Z"/><path d="M6 10h4M8 8v4m7-1h.1M18 9h.1"/></svg>
-   <span>Games</span><svg id="gamesArrow" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+   <svg viewBox="0 0 24 24"><path d="M7 5h10q3 0 4 5l1 7c.5 3-2.5 3.5-4 2l-3-3H9l-3 3c-1.5 1.5-4.5 1-4-2l1-7q1-5 4-5Z"/><path d="M6 10h4M8 8v4m7-1h.1M18 9h.1"/></svg>Games<svg id="gamesArrow" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
   </button>
   <div id="gameMenu" hidden>
    <button id="goTruck" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 17V5h12v12H9m5-9h4l4 5v4h-1m-5 0h-2M2 17h2"/><circle cx="6.5" cy="17" r="2.5"/><circle cx="18.5" cy="17" r="2.5"/></svg><span><span id="truckName">ETS2</span><small id="truckTitle">Euro Truck Simulator 2</small></span></button>
@@ -143,9 +142,9 @@
   </div>
   <div id="palette" aria-label="Available colors"></div>
 
+  <div id="rowPref" class="flex spread"><h3>Quick launch</h3><button type="button" id="chooseApps" class="btn">Choose apps</button></div>
   <label for="languageChoice">Language</label>
   <select id="languageChoice" class="field"><option value="en">English</option><option value="it">Italiano</option></select>
-  <div id="rowPref" class="flex spread"><h3>Quick launch</h3><button type="button" id="chooseApps" class="btn">Choose apps</button></div>
   </div><div>
   <label for="playerChoice">Music service</label>
   <select id="playerChoice" class="field"><option value="spotify">Spotify</option><option value="apple">Apple Music</option><option value="youtube">YouTube Music</option></select>
